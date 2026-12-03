@@ -1,241 +1,63 @@
 {
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 
 /* ---------- yardımcılar ---------- */
-function rng(seed) { // mulberry32
-  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-}
 function hash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+
 /* ================================================================
-   1) DRONE UÇUŞU – canvas üzerinde akşam saatinde İstanbul
+   1) DRONE GİRİŞİ – gerçek Boğaz videoları, kaydırdıkça kamera alçalır
    ================================================================ */
-const sky = document.getElementById('sky');
-const g = sky.getContext('2d');
 const hero = document.querySelector('.hero');
-const altEl = document.getElementById('alt'), spdEl = document.getElementById('spd');
+const heroMedia = document.getElementById('heroMedia');
+const layers = [...heroMedia.querySelectorAll('.layer')];
 const phases = [...document.querySelectorAll('.phase')];
-let W = 0, H = 0, camZ = 0, prog = 0, smoothProg = 0, last = performance.now(), heroVisible = true;
+const altEl = document.getElementById('alt'), hudLoc = document.getElementById('hudLoc');
+const LOCS = ['15 Temmuz Şehitler Köprüsü', 'Boğaz kıyısı · Yalılar', 'Gün batımı · Boğaz'];
+let prog = 0, smooth = 0, curPhase = 0, heroOn = true;
 
-const CELL = 60, COLS = 10, ROWS = 34;
-const HAZE = [233, 150, 120], NIGHT = [13, 31, 58];
-const waterC = z => 300 * Math.sin(z / 1100) + 120 * Math.sin(z / 430); // Boğaz'ın kıvrımı
-const waterHalf = z => 95 + 35 * Math.sin(z / 700);
-
-function resize() {
-  W = sky.clientWidth; H = sky.clientHeight;
-  sky.width = W * DPR; sky.height = H * DPR;
+function setPhase(ph) {
+  if (ph === curPhase) return;
+  curPhase = ph;
+  phases.forEach((el, i) => el.classList.toggle('on', i === ph));
+  layers.forEach((l, i) => {
+    l.classList.toggle('on', i === ph);
+    const v = l.querySelector('video');
+    if (v) { if (i === ph) { v.play().catch(() => {}); } else if (Math.abs(i - ph) > 1) v.pause(); }
+  });
+  hudLoc.textContent = LOCS[ph];
 }
-
-function cam() {
-  const p = smoothProg;
-  const cy = 300 - 210 * p;               // irtifa: 300 → 90
-  const pitch = 0.5 - 0.3 * p;            // aşağı bakış açısı
-  const cx = waterC(camZ + 500) * 0.55 + 120;
-  return { cx, cy, cz: camZ, pitch, sp: Math.sin(pitch), cp: Math.cos(pitch), F: Math.max(W, H) * 0.75 };
-}
-function proj(c, x, y, z) {
-  const dx = x - c.cx, dy = y - c.cy, dz = z - c.cz;
-  const zc = -dy * c.sp + dz * c.cp;
-  const yc = dy * c.cp + dz * c.sp;
-  return zc < 8 ? null : [W / 2 + dx * c.F / zc, H / 2 - yc * c.F / zc, zc];
-}
-function poly(pts, fill) {
-  if (pts.some(p => !p)) return;
-  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-  g.closePath(); g.fillStyle = fill; g.fill();
-}
-function fogged(c, z, far) { return rgb(mix(c, HAZE, Math.min(1, Math.max(0, z / far)) ** 1.6 * 0.85)); }
-
-function box(c, b, far) {
-  const { x0, x1, z0, z1, y0 = 0, y1, col } = b;
-  const P = (x, y, z) => proj(c, x, y, z);
-  const fz = (z0 - c.cz) * c.cp;
-  // yan yüzler
-  if (c.cx < x0) poly([P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0)], fogged(mix(col, [255, 190, 140], .35), fz, far));
-  if (c.cx > x1) poly([P(x1, y0, z0), P(x1, y0, z1), P(x1, y1, z1), P(x1, y1, z0)], fogged(mix(col, [0, 0, 0], .35), fz, far));
-  // ön yüz
-  const f = [P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0)];
-  poly(f, fogged(mix(col, [0, 0, 0], .15), fz, far));
-  // pencere ışıkları
-  if (b.win && f.every(Boolean) && fz < far * 0.55) {
-    const hpx = f[0][1] - f[3][1], wpx = f[1][0] - f[0][0];
-    if (hpx > 18 && wpx > 8) {
-      g.fillStyle = `rgba(255,214,150,${0.55 * (1 - fz / (far * 0.55))})`;
-      const floors = Math.min(14, Math.floor(hpx / 7));
-      for (let i = 1; i < floors; i++) {
-        if (hash(b.id, i) < 0.45) continue;
-        const yy = f[0][1] - hpx * i / floors;
-        g.fillRect(f[0][0] + wpx * .15, yy, wpx * .7 * (0.4 + hash(i, b.id) * .6), Math.max(1, hpx / floors * .35));
-      }
-    }
-  }
-  // çatı
-  if (c.cy > y1) poly([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], fogged(mix(col, [255, 220, 190], .25), fz, far));
-}
-
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  smoothProg += (prog - smoothProg) * Math.min(1, dt * 4);
-  const speed = 160 - 90 * smoothProg;
-  if (!reduce) camZ += speed * dt;
-  const c = cam();
-  const far = ROWS * CELL;
-  g.setTransform(DPR, 0, 0, DPR, 0, 0);
-
-  // hafif yatış (bank)
-  const bank = (waterC(camZ + 900) - waterC(camZ + 500)) * 0.0004;
-  g.save(); g.translate(W / 2, H / 2); g.rotate(bank); g.translate(-W / 2, -H / 2);
-
-  // gökyüzü
-  const hy = H / 2 - c.F * Math.tan(c.pitch);
-  const sk = g.createLinearGradient(0, hy - H, 0, hy);
-  sk.addColorStop(0, '#0d1f3a'); sk.addColorStop(.55, '#5a3d6b'); sk.addColorStop(.85, '#e0816a'); sk.addColorStop(1, rgb(HAZE));
-  g.fillStyle = sk; g.fillRect(-W, -H, W * 3, hy + H + 2);
-  const sun = g.createRadialGradient(W * .28, hy - 10, 4, W * .28, hy - 10, H * .5);
-  sun.addColorStop(0, 'rgba(255,236,200,.95)'); sun.addColorStop(.06, 'rgba(255,190,120,.7)'); sun.addColorStop(1, 'rgba(255,150,100,0)');
-  g.fillStyle = sun; g.fillRect(-W, -H, W * 3, hy + H);
-  // zemin
-  const gr = g.createLinearGradient(0, hy, 0, H);
-  gr.addColorStop(0, rgb(HAZE)); gr.addColorStop(.25, '#6a5a63'); gr.addColorStop(1, '#2a2f3d');
-  g.fillStyle = gr; g.fillRect(-W, hy, W * 3, H * 2);
-
-  const r0 = Math.floor(camZ / CELL);
-  const cc = Math.round(c.cx / CELL);
-  for (let r = r0 + ROWS; r > r0; r--) {
-    const z0 = r * CELL, z1 = z0 + CELL;
-    // su (Boğaz)
-    const a = waterC(z0), b = waterC(z1), ha = waterHalf(z0), hb = waterHalf(z1);
-    const dep = (z0 - camZ) * c.cp;
-    const wq = [proj(c, a - ha, 0, z0), proj(c, a + ha, 0, z0), proj(c, b + hb, 0, z1), proj(c, b - hb, 0, z1)];
-    poly(wq, fogged([30, 60, 98], dep, far));
-    if (wq.every(Boolean) && hash(r, 7) > .5) { // güneş yansıması
-      g.fillStyle = `rgba(255,200,150,${.35 * (1 - dep / far)})`;
-      const m = proj(c, (a + b) / 2 - 20 + hash(r, 3) * 40, 0, (z0 + z1) / 2);
-      if (m) g.fillRect(m[0] - 30 * c.F / m[2], m[1], 60 * c.F / m[2], Math.max(1, 3 * c.F / m[2]));
-    }
-    // köprü
-    if (r % 55 === 0) {
-      const wc = (a + b) / 2, hw = (ha + hb) / 2 + 40;
-      const col = [190, 190, 200];
-      box(c, { x0: wc - hw - 12, x1: wc - hw - 2, z0, z1: z0 + 10, y1: 170, col }, far);
-      box(c, { x0: wc + hw + 2, x1: wc + hw + 12, z0, z1: z0 + 10, y1: 170, col }, far);
-      box(c, { x0: wc - hw - 60, x1: wc + hw + 60, z0: z0 + 1, z1: z0 + 9, y0: 55, y1: 62, col: [220, 220, 228] }, far);
-      const t1 = proj(c, wc - hw - 7, 170, z0 + 5), t2 = proj(c, wc + hw + 7, 170, z0 + 5), mid = proj(c, wc, 70, z0 + 5);
-      if (t1 && t2 && mid) {
-        g.strokeStyle = 'rgba(240,240,250,.7)'; g.lineWidth = 1.2; g.beginPath();
-        g.moveTo(t1[0], t1[1]); g.quadraticCurveTo(mid[0], mid[1] + (mid[1] - t1[1]) * .6, t2[0], t2[1]); g.stroke();
-      }
-    }
-    // binalar: uzaktan yakına, kenardan merkeze
-    const order = [];
-    for (let k = -COLS; k <= COLS; k++) order.push(cc + k);
-    order.sort((p, q) => Math.abs(q - cc) - Math.abs(p - cc));
-    for (const i of order) {
-      const h1 = hash(i, r);
-      const x0 = i * CELL + 6 + hash(r, i) * 8, x1 = x0 + 32 + hash(i * 3, r) * 14;
-      const wcz = waterC(z0 + CELL / 2), hwz = waterHalf(z0 + CELL / 2) + 18;
-      if (x1 > wcz - hwz && x0 < wcz + hwz) continue;
-      if (h1 < .18) { // park / yeşil alan
-        poly([proj(c, x0, 0, z0 + 4), proj(c, x1 + 10, 0, z0 + 4), proj(c, x1 + 10, 0, z1 - 4), proj(c, x0, 0, z1 - 4)], fogged([52, 82, 60], dep, far));
-        continue;
-      }
-      const tower = h1 > .965;
-      const hgt = tower ? 140 + hash(r, i * 7) * 140 : 12 + hash(i * 5, r) ** 2 * 55;
-      const palette = [[214, 196, 178], [188, 170, 160], [170, 160, 166], [220, 210, 196], [150, 150, 165]];
-      const col = tower ? [120, 140, 170] : palette[Math.floor(hash(i, r * 3) * palette.length)];
-      box(c, { x0, x1, z0: z0 + 8, z1: z0 + 8 + 30 + hash(r * 5, i) * 14, y1: hgt, col, win: true, id: i * 131 + r }, far);
-    }
-  }
-  g.restore();
-
-  altEl.textContent = Math.round(c.cy * 0.6);
-  spdEl.textContent = Math.round(speed * 0.3);
-  if (heroVisible) requestAnimationFrame(frame); else running = false;
-}
-let running = false;
-function start() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
-
 function onScroll() {
   const r = hero.getBoundingClientRect();
   prog = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
-  const ph = prog < .33 ? 0 : prog < .66 ? 1 : 2;
-  phases.forEach((el, i) => el.classList.toggle('on', i === ph));
+  setPhase(prog < .34 ? 0 : prog < .67 ? 1 : 2);
   document.getElementById('nav').classList.toggle('solid', r.bottom < 80);
 }
+function heroFrame() {
+  smooth += (prog - smooth) * .12;
+  // her katman kendi aralığında drone gibi ileri-aşağı süzülür
+  layers.forEach((l, i) => {
+    const local = Math.min(1, Math.max(0, smooth * 3 - i));
+    l.style.setProperty('--s', (1.18 - local * .14).toFixed(4));
+    l.style.setProperty('--y', (local * -3).toFixed(3) + '%');
+    l.style.setProperty('--r', ((i % 2 ? -1 : 1) * (1 - local) * .6).toFixed(3) + 'deg');
+  });
+  heroMedia.style.setProperty('--blur', (smooth > .97 ? (smooth - .97) * 200 : 0).toFixed(2) + 'px');
+  altEl.textContent = Math.round(180 - smooth * 120);
+  if (heroOn && !reduce) requestAnimationFrame(heroFrame);
+}
 addEventListener('scroll', onScroll, { passive: true });
-addEventListener('resize', resize);
-resize(); onScroll();
-const heroObs = new IntersectionObserver(e => { heroVisible = e[0].isIntersecting; if (heroVisible) start(); });
+onScroll();
+const heroObs = new IntersectionObserver(e => {
+  heroOn = e[0].isIntersecting;
+  layers.forEach((l, i) => { const v = l.querySelector('video'); if (v) { if (heroOn && i === curPhase) v.play().catch(() => {}); else if (!heroOn) v.pause(); } });
+  if (heroOn && !reduce) requestAnimationFrame(heroFrame);
+});
 heroObs.observe(hero);
-start();
-
-// Gerçek drone videosu varsa (assets/drone-hero.mp4) onu kullan
-const vid = document.getElementById('heroVideo');
-if (!reduce) {
-  vid.addEventListener('canplay', () => { vid.classList.add('on'); vid.play().catch(() => {}); }, { once: true });
-  vid.addEventListener('error', () => vid.remove(), { once: true });
-  vid.preload = 'auto'; vid.src = 'assets/drone-hero.mp4';
-}
-
-/* ================================================================
-   2) KUŞ BAKIŞI (tepeden drone) çizimleri – bölgeler ve ilanlar
-   ================================================================ */
-function aerial(ctx, w, h, o, t) {
-  const R = rng(o.seed);
-  ctx.save();
-  ctx.fillStyle = o.ground; ctx.fillRect(0, 0, w, h);
-  ctx.translate(w / 2, h / 2);
-  ctx.rotate(t * 0.04 + o.seed % 7 * .3);
-  const s = 1.15 + 0.08 * Math.sin(t * .3);
-  ctx.scale(s, s);
-  const span = Math.hypot(w, h) * .75, step = o.block;
-  // su
-  if (o.water) {
-    ctx.fillStyle = '#1f3d63';
-    ctx.beginPath(); ctx.moveTo(span * .25, -span);
-    for (let y = -span; y <= span; y += 20) ctx.lineTo(span * .25 + Math.sin(y / 90) * 40, y);
-    ctx.lineTo(span, span); ctx.lineTo(span, -span); ctx.fill();
-  }
-  for (let x = -span; x < span; x += step) for (let y = -span; y < span; y += step) {
-    if (o.water && x > span * .25 + Math.sin(y / 90) * 40 - step * .8) continue;
-    const r = R();
-    const bw = step - 10, bx = x + 5, by = y + 5;
-    if (r < o.green) { // ağaçlık
-      ctx.fillStyle = '#3f6b4a'; ctx.fillRect(bx, by, bw, bw);
-      ctx.fillStyle = '#58875f';
-      for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(bx + R() * bw, by + R() * bw, 4 + R() * 5, 0, 7); ctx.fill(); }
-      continue;
-    }
-    const n = r > 1 - o.tower ? 1 : 2 + Math.floor(R() * 3);
-    for (let k = 0; k < n; k++) {
-      const ww = n === 1 ? bw * .8 : bw / 2 - 4, hh = n === 1 ? bw * .8 : bw / 2 - 4;
-      const xx = bx + (n === 1 ? bw * .1 : (k % 2) * (bw / 2 + 2)), yy = by + (n === 1 ? bw * .1 : Math.floor(k / 2) * (bw / 2 + 2));
-      const sh = n === 1 ? 14 : 5;
-      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(xx + sh, yy + sh, ww, hh);
-      ctx.fillStyle = n === 1 ? '#9fb3cc' : o.roofs[Math.floor(R() * o.roofs.length)];
-      ctx.fillRect(xx, yy, ww, hh);
-      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(xx, yy, ww, 2);
-    }
-  }
-  if (o.pin) {
-    ctx.strokeStyle = '#d7262e'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
-    ctx.strokeRect(-step / 2, -step / 2, step, step); ctx.setLineDash([]);
-  }
-  ctx.restore();
-  if (o.pin) { // sabit hedef işareti
-    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5;
-    const m = 18; [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]].forEach(([x, y, a, b]) => {
-      ctx.beginPath(); ctx.moveTo(x, y + 16 * b); ctx.lineTo(x, y); ctx.lineTo(x + 16 * a, y); ctx.stroke(); });
-  }
-}
-const ROOFS = ['#c98d6b', '#d9cbb8', '#b9a596', '#e4dccf', '#a86f56'];
+if (reduce) { layers.forEach(l => { const v = l.querySelector('video'); if (v) { v.removeAttribute('autoplay'); v.pause(); } }); heroFrame(); }
+// tarayıcı otomatik oynatmayı engellerse ilk dokunuşta başlat
+addEventListener('pointerdown', () => { const v = layers[curPhase].querySelector('video'); if (v && v.paused && !reduce) v.play().catch(() => {}); }, { once: true });
 
 /* ================================================================
    3) VERİ, BİÇİMLER
@@ -249,14 +71,39 @@ const short = v => v >= 1e6 ? `${(v / 1e6).toLocaleString('tr-TR', { maximumFrac
 const photo = (n, k) => `assets/foto/${String(n).padStart(2, '0')}${k ? '-k' : ''}.jpg`;
 const lower = s => s.toLocaleLowerCase('tr-TR');
 
+const CC = 'https://commons.wikimedia.org/wiki/File:', PX = 'https://www.pexels.com/photo/';
 const REGIONS = [
-  { ad: 'Göktürk', not: 'Orman içinde villalar, uluslararası okullar', k: '41.18° K · 28.88° D', water: 0, green: .5, tower: 0, block: 75, m2: 95000 },
-  { ad: 'Kemerburgaz', not: 'Golf, doğa ve prestijli site yaşamı', k: '41.16° K · 28.91° D', water: 0, green: .45, tower: .02, block: 80, m2: 110000 },
-  { ad: 'Başakşehir', not: 'Yeni projeler, aileler için geniş daireler', k: '41.09° K · 28.80° D', water: 0, green: .22, tower: .1, block: 70, m2: 62000 },
-  { ad: 'Kağıthane', not: 'Vadi İstanbul komşuluğu, kentsel dönüşüm', k: '41.08° K · 28.97° D', water: 0, green: .08, tower: .25, block: 58, m2: 85000 },
-  { ad: 'Eyüpsultan', not: 'Haliç kıyısı, metro ve tramvay hattı', k: '41.05° K · 28.93° D', water: 1, green: .2, tower: .03, block: 60, m2: 58000 },
-  { ad: 'Sultangazi', not: 'Uygun giriş fiyatı, dönüşümle yenilenen stok', k: '41.10° K · 28.86° D', water: 0, green: .12, tower: .04, block: 55, m2: 45000 },
-  { ad: 'Fatih', not: 'Tarihi yarımada, kira ve turizm talebi', k: '41.01° K · 28.97° D', water: 1, green: .06, tower: 0, block: 48, m2: 70000 }
+  { ad: 'Göktürk', not: 'Orman içinde villalar, uluslararası okullar', m2: 95000,
+    uzun: 'Belgrad Ormanı\'nın kıyısında, şehrin gürültüsünden uzak ama merkeze 25 dakika. Bahçeli villalar, güvenlikli siteler ve uluslararası okullarla İstanbul\'un en çok tercih edilen aile semtlerinden.',
+    arti: ['Orman ve temiz hava', 'Uluslararası okullar', 'Müstakil villa stoku'], kime: 'Bahçeli ev isteyen aileler',
+    foto: [{ d: 'gokturk-1.jpg', t: 'Konutlar ve orman', y: 'Maurice07', l: 'CC BY-SA 3.0', u: CC + 'G%C3%B6kt%C3%BCrk,Ey%C3%BCp.JPG' },
+           { d: 'gokturk-2.jpg', t: 'Site arası cadde', y: 'Maurice07', l: 'CC BY-SA 3.0', u: CC + 'G%C3%B6kt%C3%BCrk_1.jpg' }] },
+  { ad: 'Kemerburgaz', not: 'Golf, doğa ve prestijli site yaşamı', m2: 110000,
+    uzun: 'Osmanlı su kemerlerinin gölgesinde, golf sahaları ve geniş yeşil alanlarla çevrili prestijli site yaşamı. Kuzey Marmara Otoyolu ile havalimanına ve şehre hızlı bağlantı.',
+    arti: ['Tarihi su kemerleri', 'Golf ve doğa', 'Havalimanına yakın'], kime: 'Prestij ve sessizlik arayanlar',
+    foto: [{ d: 'kemerburgaz-1.jpg', t: 'Tarihi su kemeri', y: 'Aziz Akbiyik', l: 'CC BY-SA 3.0', u: CC + 'Kemerburgaz_Bentler_-_panoramio.jpg' },
+           { d: 'kemerburgaz-2.jpg', t: 'Mimar Sinan Camii', y: 'Aziz Akbiyik', l: 'CC BY-SA 3.0', u: CC + 'Kemerburgaz_Mimar_Sinan_Cami_-_panoramio.jpg' }] },
+  { ad: 'Başakşehir', not: 'Yeni projeler, aileler için geniş daireler', m2: 62000,
+    uzun: 'Planlı yapılaşma, geniş caddeler ve sosyal donatılı yeni projeler. Şehir hastanesi, metro hattı ve Olimpiyat Stadı çevresiyle hem oturum hem yatırım için güçlü bir seçenek.',
+    arti: ['Yeni ve planlı yapı stoku', 'Metro ve şehir hastanesi', 'Site içi sosyal alanlar'], kime: 'Genç aileler ve yatırımcılar',
+    foto: [{ d: 'basaksehir-1.jpg', t: 'Olimpiyat Stadı ve konutlar, havadan', y: 'qwesy qwesy', l: 'CC BY 3.0', u: CC + '%C4%B0stanbul_-_panoramio_(88).jpg' },
+           { d: 'basaksehir-2.jpg', t: 'Bahçeşehir genel görünüm', y: 'Kayhan ERTUGRUL', l: 'CC BY-SA 3.0', u: CC + 'BAHCESEHIR,GENEL_-_panoramio.jpg' }] },
+  { ad: 'Kağıthane', not: 'Vadi İstanbul komşuluğu, kentsel dönüşüm', m2: 85000,
+    uzun: 'Levent ve Maslak iş merkezlerinin hemen yanı başında, kentsel dönüşümle yükselen rezidanslar ve ofis projeleri. Kira getirisi ve değer artışı en hızlı semtlerden biri.',
+    arti: ['İş merkezlerine yürüme mesafesi', 'Güçlü kira talebi', 'Rezidans ve ofis projeleri'], kime: 'Plaza çalışanları ve yatırımcılar',
+    foto: [{ d: 'kagithane-1.jpg', t: 'İstanbul Sapphire\'den panorama', y: 'VikiPicture', l: 'CC BY-SA 4.0', u: CC + '%C4%B0stanbul_view_from_%C4%B0stanbul_Sapphire_observation_deck_Aug_2014,_p2.JPG' },
+           { d: 'kagithane-2.jpg', t: 'Konutlar', y: 'Maurice Flesier', l: 'CC BY-SA 4.0', u: CC + 'Ka%C4%9F%C4%B1thane,_Istanbul.jpg' }] },
+  { ad: 'Eyüpsultan', not: 'Haliç kıyısı, metro ve tramvay hattı', m2: 58000,
+    uzun: 'Haliç\'in kıyısında, Pierre Loti tepesinin manzarasıyla tarihi doku ve yeni projeler bir arada. Tramvay ve metro hattıyla şehrin merkezine kolay ulaşım.',
+    arti: ['Haliç manzarası', 'Tarihi ve manevi doku', 'Raylı sistem bağlantısı'], kime: 'Manzara ve merkeziyet isteyenler',
+    foto: [{ d: 'eyupsultan-1.jpg', t: 'Pierre Loti\'den Haliç', y: 'Aleksandr Zykov', l: 'CC BY-SA 2.0', u: CC + 'Istanbul_(7266900582).jpg' },
+           { d: 'eyupsultan-2.jpg', t: 'Eyüp iskelesi', y: 'Mister No', l: 'CC BY 3.0', u: CC + 'Ey%C3%BCp_-_panoramio_(1).jpg' }] },
+  { ad: 'Sultangazi', not: 'Uygun giriş fiyatı, dönüşümle yenilenen stok', m2: 45000 },
+  { ad: 'Fatih', not: 'Tarihi yarımada, kira ve turizm talebi', m2: 70000,
+    uzun: 'Süleymaniye\'den Sultanahmet\'e, dünyanın en değerli tarihi yarımadası. Kısa ve uzun dönem kiralamada yüksek talep, restore edilmiş daireler ve yatırımlık fırsatlar.',
+    arti: ['Tarihi yarımada adresi', 'Turizm ve kira talebi', 'Toplu ulaşımın merkezi'], kime: 'Kira geliri hedefleyenler',
+    foto: [{ d: 'fatih-1.jpg', t: 'Süleymaniye Camii, havadan', y: 'fahri tokcan', l: 'Pexels', u: PX + 'aerial-view-of-suleymaniye-mosque-in-istanbul-at-sunset-30881839/' },
+           { d: 'fatih-2.jpg', t: 'Tarihi yarımada, havadan', y: 'Julien Goettelmann', l: 'Pexels', u: PX + 'aerial-view-of-historic-istanbul-landmarks-30327033/' }] }
 ];
 
 /* ================================================================
@@ -384,67 +231,85 @@ if (!reduce) {
   }, 70);
 }
 
+
 /* ================================================================
-   5) İLAN DETAYI: galeri + drone karesi
+   5) İLAN DETAYI: karttan büyüyen galeri, hikâye çubukları, kademeli içerik
    ================================================================ */
-const modal = $('#modal'), strip = $('#mStrip'), thumbs = $('#mThumbs');
-let current = null, droneCv = null, droneRaf = 0;
-function openListing(id) {
+const modal = $('#modal'), strip = $('#mStrip'), thumbs = $('#mThumbs'), bars = $('#mBars');
+let current = null, autoT = 0, autoOn = true, slideIdx = 0;
+const SLIDE_MS = 4500;
+function openListing(id, card) {
   const l = LIST.find(x => x.id === id); if (!l) return;
   current = l;
-  const items = l.fotolar.map(n => `<img src="${photo(n)}" alt="${esc(l.baslik)}" loading="lazy">`);
-  if (l.drone) items.push(`<div class="dronebox"><canvas></canvas><span>● Canlı drone görünümü</span></div>`);
-  strip.innerHTML = items.join('');
-  thumbs.innerHTML = l.fotolar.map((n, i) => `<button type="button" data-i="${i}" aria-label="Fotoğraf ${i + 1}"><img src="${photo(n, true)}" alt=""></button>`).join('') + (l.drone ? `<button type="button" data-i="${l.fotolar.length}">DRONE</button>` : '');
+  strip.innerHTML = l.fotolar.map((n, i) => `<figure class="slide"><img src="${photo(n)}" alt="${esc(l.baslik)} – fotoğraf ${i + 1}" ${i > 1 ? 'loading="lazy"' : ''}></figure>`).join('');
+  thumbs.innerHTML = l.fotolar.map((n, i) => `<button type="button" data-i="${i}" aria-label="Fotoğraf ${i + 1}"><img src="${photo(n, true)}" alt=""></button>`).join('');
+  bars.innerHTML = l.fotolar.map(() => '<i><b></b></i>').join('');
   $('#mTag').textContent = l.tip; $('#mTag').className = 'mtag' + (l.tip === 'Kiralık' ? ' kira' : '');
   $('#mTitle').textContent = l.baslik; $('#mLoc').textContent = l.konum;
-  $('#mPrice').innerHTML = money(l);
-  const specs = [['Tür', l.tur], ['Brüt alan', l.m2 && nf.format(l.m2) + ' m²'], ['Oda', l.oda], ['Banyo', l.banyo], ['Kat', l.kat], ['Bina yaşı', l.yas === 0 ? 'Sıfır' : l.yas], ['m² fiyatı', l.tip === 'Satılık' && l.m2 && nf.format(Math.round(l.fiyat / l.m2)) + ' ₺']].filter(s => s[1] !== null && s[1] !== undefined && s[1] !== '');
-  $('#mSpecs').innerHTML = specs.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
+  const specs = [['Tür', l.tur], ['Brüt alan', l.m2 && nf.format(l.m2) + ' m²'], ['Oda', l.oda], ['Banyo', l.banyo], ['Kat', l.kat], ['Bina yaşı', l.yas === 0 ? 'Sıfır' : l.yas], ['m² fiyatı', l.tip === 'Satılık' && l.m2 && nf.format(Math.round(l.fiyat / l.m2)) + ' ₺']].filter(s => s[1] !== null && s[1] !== undefined && s[1] !== '' && s[1] !== false);
+  $('#mSpecs').innerHTML = specs.map(([a, b], i) => `<div class="pop" style="--i:${i}"><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
   $('#mDesc').textContent = l.aciklama;
-  $('#mFeats').innerHTML = l.ozellik.map(f => `<li>${esc(f)}</li>`).join('');
+  $('#mFeats').innerHTML = l.ozellik.map((f, i) => `<li class="pop" style="--i:${i + specs.length}">${esc(f)}</li>`).join('');
   $('#mWa').href = 'https://wa.me/905301704149?text=' + encodeURIComponent(`Merhaba Yakup Bey, "${l.baslik}" (${moneyTxt(l)}) ilanı hakkında bilgi almak istiyorum.`);
   $('#mCopy').textContent = 'Linki kopyala';
+  modal.classList.remove('show');
   if (!modal.open) modal.showModal();
-  strip.scrollLeft = 0; updateCount();
+  modal.scrollTop = 0;
+  strip.scrollLeft = 0; autoOn = true; setSlide(0);
   if (location.hash !== '#ilan-' + l.id) history.replaceState(null, '', '#ilan-' + l.id);
-  droneCv = strip.querySelector('.dronebox canvas');
-  cancelAnimationFrame(droneRaf);
-  if (droneCv) {
-    const seed = [...l.id].reduce((a, c) => a + c.charCodeAt(0), 0);
-    const arsa = l.tur === 'Arsa', villa = l.tur === 'Villa';
-    const o = { seed, ground: arsa ? '#7d7a5e' : villa ? '#4f6650' : '#55565c', roofs: ROOFS, green: arsa ? .65 : villa ? .45 : .12, tower: l.tur === 'Ofis' || l.tur === 'Rezidans' ? .4 : .03, block: arsa ? 90 : 64, water: l.bolge === 'Fatih' || l.bolge === 'Eyüpsultan', pin: true };
-    const loop = now => {
-      if (!modal.open) return;
-      const w = droneCv.clientWidth, h = droneCv.clientHeight;
-      if (w) {
-        if (droneCv.width !== Math.round(w * DPR)) { droneCv.width = Math.round(w * DPR); droneCv.height = Math.round(h * DPR); }
-        const ctx = droneCv.getContext('2d'); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-        aerial(ctx, w, h, o, reduce ? 0 : now / 1000);
-      }
-      if (!reduce) droneRaf = requestAnimationFrame(loop);
-    };
-    droneRaf = requestAnimationFrame(loop);
-  }
+  // fiyat sayarak gelir
+  const t0 = performance.now(), to = l.fiyat, unit = l.tip === 'Kiralık' ? ' ₺ <small>/ ay</small>' : ' ₺', step = to > 1e6 ? 1000 : 1;
+  const tick = now => {
+    const k = reduce ? 1 : Math.min(1, Math.max(0, (now - t0 - 250) / 1100));
+    $('#mPrice').innerHTML = nf.format(Math.round(to * (1 - (1 - k) ** 4) / step) * step) + unit;
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  // kart fotoğrafı büyüyerek galeriye dönüşür
+  const src = card && card.querySelector('.shot img.cur');
+  if (src && !reduce) {
+    const from = src.getBoundingClientRect(), dest = strip.getBoundingClientRect();
+    const ghost = document.createElement('img'); ghost.src = photo(l.fotolar[0]); ghost.className = 'ghost'; ghost.alt = '';
+    Object.assign(ghost.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+    modal.appendChild(ghost); modal.classList.add('flying');
+    requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(ghost.style, { left: dest.left + 'px', top: dest.top + 'px', width: dest.width + 'px', height: dest.height + 'px', borderRadius: '0px' })));
+    setTimeout(() => { ghost.parentNode && ghost.parentNode.removeChild(ghost); modal.classList.remove('flying'); modal.classList.add('show'); }, 640);
+  } else requestAnimationFrame(() => modal.classList.add('show'));
 }
-function updateCount() {
-  const n = strip.children.length, i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth));
-  $('#mCount').textContent = `${Math.min(n, i + 1)} / ${n}`;
-  thumbs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', k === i));
-  thumbs.children[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+function setSlide(i) {
+  const n = strip.children.length; if (!n) return;
+  slideIdx = (i + n) % n;
+  $$('#mStrip .slide').forEach((f, k) => f.classList.toggle('on', k === slideIdx));
+  $('#mCount').textContent = `${slideIdx + 1} / ${n}`;
+  thumbs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', k === slideIdx));
+  thumbs.children[slideIdx] && thumbs.children[slideIdx].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  bars.style.setProperty('--ms', SLIDE_MS + 'ms');
+  bars.querySelectorAll('i').forEach((b, k) => { b.className = ''; void b.offsetWidth; b.className = k < slideIdx ? 'full' : k === slideIdx ? (autoOn && !reduce ? 'run' : 'full') : ''; });
+  clearTimeout(autoT);
+  if (autoOn && !reduce && modal.open) autoT = setTimeout(() => goTo(slideIdx + 1), SLIDE_MS);
 }
-const goTo = i => { const cur = Math.round(strip.scrollLeft / strip.clientWidth); strip.scrollTo({ left: i * strip.clientWidth, behavior: reduce || Math.abs(i - cur) > 1 ? 'auto' : 'smooth' }); };
-strip.addEventListener('scroll', () => requestAnimationFrame(updateCount), { passive: true });
-$$('.gnav').forEach(b => b.addEventListener('click', () => {
-  const n = strip.children.length, i = Math.round(strip.scrollLeft / strip.clientWidth);
-  goTo((i + (+b.dataset.g) + n) % n);
-}));
-thumbs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) goTo(+b.dataset.i); });
-modal.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); $(`.gnav.${e.key === 'ArrowRight' ? 'next' : 'prev'}`).click(); } });
+function goTo(i, user) {
+  if (user) autoOn = false;
+  const n = strip.children.length; i = (i + n) % n;
+  const cur = Math.round(strip.scrollLeft / strip.clientWidth);
+  strip.scrollTo({ left: i * strip.clientWidth, behavior: reduce || Math.abs(i - cur) > 1 ? 'auto' : 'smooth' });
+  setSlide(i);
+}
+let scrollT = 0;
+strip.addEventListener('scroll', () => {
+  clearTimeout(scrollT);
+  // paralaks: kaydırırken fotoğraflar kendi çerçevesinde hafifçe kayar
+  if (!reduce) $$('#mStrip .slide').forEach((f, k) => f.style.setProperty('--sx', ((strip.scrollLeft - k * strip.clientWidth) / strip.clientWidth) * 30 + '%'));
+  scrollT = setTimeout(() => { const i = Math.round(strip.scrollLeft / strip.clientWidth); if (i !== slideIdx) { autoOn = false; setSlide(i); } }, 140);
+}, { passive: true });
+$$('.gnav').forEach(b => b.addEventListener('click', () => goTo(slideIdx + (+b.dataset.g), true)));
+thumbs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) goTo(+b.dataset.i, true); });
+strip.addEventListener('pointerdown', () => { autoOn = false; clearTimeout(autoT); const r = bars.querySelector('.run'); if (r) r.className = 'full'; });
+modal.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); goTo(slideIdx + (e.key === 'ArrowRight' ? 1 : -1), true); } });
 const closeModal = () => modal.close();
 $('#mClose').addEventListener('click', closeModal);
 modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
-modal.addEventListener('close', () => { cancelAnimationFrame(droneRaf); if (location.hash.startsWith('#ilan-')) history.replaceState(null, '', location.pathname + location.search); });
+modal.addEventListener('close', () => { clearTimeout(autoT); modal.classList.remove('show'); if (location.hash.startsWith('#ilan-')) history.replaceState(null, '', location.pathname + location.search); });
 $('#mCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(location.href.split('#')[0] + '#ilan-' + current.id); $('#mCopy').textContent = 'Kopyalandı ✓'; }
   catch { $('#mCopy').textContent = 'Kopyalanamadı'; }
@@ -458,39 +323,59 @@ function fromHash() { if (location.hash.startsWith('#ilan-')) openListing(locati
 addEventListener('hashchange', fromHash);
 
 /* ================================================================
-   6) BÖLGELER – canlı kuş bakışı kareler
+   6) BÖLGELER – sabit büyük fotoğraf, kaydırdıkça semt değişir
    ================================================================ */
-const rail = $('#rail');
-rail.innerHTML = REGIONS.map(r => {
+const rgStick = $('#rgStick'), rgList = $('#rgList');
+const RG = REGIONS.filter(r => r.foto);
+rgStick.innerHTML = RG.map((r, i) => `<figure class="rg-img${i ? '' : ' on'}" data-i="${i}">
+  ${r.foto.map((f, k) => `<img src="assets/bolge/${f.d}" alt="${esc(r.ad)}: ${esc(f.t)}" loading="lazy" class="${k ? 'b' : 'a'}">`).join('')}
+  <figcaption><b>${esc(r.ad)}</b><span>${esc(r.foto[0].t)}</span></figcaption>
+  <small class="credit">Foto: ${esc(r.foto[0].y)} · ${esc(r.foto[0].l)}</small></figure>`).join('');
+rgList.innerHTML = RG.map((r, i) => {
   const n = LIST.filter(l => l.bolge === r.ad).length;
-  return `<button type="button" class="reg" data-r="${esc(r.ad)}"><canvas></canvas><span class="coord">${esc(r.k)}</span><span class="live">● CANLI</span><div class="txt"><h3>${esc(r.ad)}</h3><p>${esc(r.not)}</p><span class="n">${n ? n + ' ilan' : 'Talep bırakın'} →</span></div></button>`;
+  return `<article class="rg-item" data-i="${i}">
+    <figure class="rg-mob"><img src="assets/bolge/${r.foto[0].d}" alt="${esc(r.ad)}: ${esc(r.foto[0].t)}" loading="lazy"><small class="credit">Foto: ${esc(r.foto[0].y)} · ${esc(r.foto[0].l)}</small></figure>
+    <span class="rg-no">${String(i + 1).padStart(2, '0')}</span>
+    <h3>${esc(r.ad)}</h3>
+    <p>${esc(r.uzun)}</p>
+    <ul>${r.arti.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <div class="rg-meta"><span>Kime uygun: <b>${esc(r.kime)}</b></span></div>
+    <button type="button" class="btn ${n ? 'red' : 'line'}" data-r="${esc(r.ad)}">${n ? `${n} ilanı gör` : 'Bu bölgede ev arıyorum'}</button>
+  </article>`;
 }).join('');
-const regCanvases = [...rail.querySelectorAll('canvas')].map((cv, i) => ({ cv, o: { ...REGIONS[i], seed: 11 + i * 97, ground: REGIONS[i].green > .4 ? '#4f6650' : '#55565c', roofs: ROOFS, pin: false }, on: false }));
-const regObs = new IntersectionObserver(es => es.forEach(e => { const it = regCanvases.find(x => x.cv === e.target); it.on = e.isIntersecting; }), { threshold: .05 });
-regCanvases.forEach(it => regObs.observe(it.cv));
-function regLoop(now) {
-  for (const it of regCanvases) {
-    if (!it.on && it.drawn) continue;
-    const w = it.cv.clientWidth, h = it.cv.clientHeight;
-    if (!w) continue;
-    if (it.cv.width !== Math.round(w * DPR)) { it.cv.width = Math.round(w * DPR); it.cv.height = Math.round(h * DPR); }
-    const ctx = it.cv.getContext('2d'); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    aerial(ctx, w, h, it.o, reduce ? 0 : now / 1000);
-    it.drawn = true;
-  }
-  if (!reduce) requestAnimationFrame(regLoop);
+const rgObs = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const i = +e.target.dataset.i;
+  rgStick.querySelectorAll('.rg-img').forEach(f => f.classList.toggle('on', +f.dataset.i === i));
+  rgList.querySelectorAll('.rg-item').forEach(a => a.classList.toggle('on', +a.dataset.i === i));
+}), { rootMargin: '-45% 0px -45% 0px' });
+rgList.querySelectorAll('.rg-item').forEach(a => rgObs.observe(a));
+// semt fotoğrafı kaydırma oranında yavaşça yakınlaşır, ikinci fotoğraf belirir
+function rgScroll() {
+  if (reduce) return;
+  const box = rgList.getBoundingClientRect();
+  if (box.bottom < 0 || box.top > innerHeight) return;
+  rgList.querySelectorAll('.rg-item').forEach(a => {
+    const r = a.getBoundingClientRect(), k = Math.min(1, Math.max(0, 1 - (r.top + r.height / 2) / innerHeight));
+    const f = rgStick.querySelector(`.rg-img[data-i="${a.dataset.i}"]`);
+    f.style.setProperty('--k', k.toFixed(3));
+  });
 }
-requestAnimationFrame(regLoop);
-rail.addEventListener('click', e => {
-  const b = e.target.closest('.reg'); if (!b) return;
+addEventListener('scroll', () => requestAnimationFrame(rgScroll), { passive: true });
+rgList.addEventListener('click', e => {
+  const b = e.target.closest('button[data-r]'); if (!b) return;
   const r = b.dataset.r;
   if (LIST.some(l => l.bolge === r)) { state.q = null; setRegion(r); dive('#portfoy', r); }
   else { showTab('danis'); dive('#talep', r); }
 });
-$$('.arr').forEach(b => b.addEventListener('click', () => {
-  const card = rail.querySelector('.reg'); rail.scrollBy({ left: (+b.dataset.d) * (card.offsetWidth + 20), behavior: 'smooth' });
-}));
-rail.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); $(`.arr[data-d="${e.key === 'ArrowRight' ? 1 : -1}"]`).click(); } });
+// görsel kaynakları (lisans gereği yazar adları)
+const CREDITS = [
+  ['Boğaz drone videoları', 'Kenan Turguç', 'Pexels', 'https://www.pexels.com/video/aerial-view-of-15-july-martyrs-bridge-istanbul-33991511/'],
+  ['Boğaz gün batımı', 'yavuz pancareken', 'Pexels', 'https://www.pexels.com/photo/an-aerial-photography-of-bosphorus-bridge-near-the-city-buildings-9614922/'],
+  ...RG.flatMap(r => r.foto.map(f => [`${r.ad} – ${f.t}`, f.y, f.l, f.u])),
+  ['İlan fotoğrafları', 'çeşitli', 'Unsplash', 'https://unsplash.com/license']
+];
+$('#credits').innerHTML = '<ul>' + CREDITS.map(([t, y, l, u]) => `<li>${esc(t)}: ${esc(y)} · <a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a></li>`).join('') + '</ul>';
 
 /* ================================================================
    7) DEĞER ANALİZİ

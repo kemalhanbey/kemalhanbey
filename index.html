@@ -36,11 +36,15 @@
 <!-- 1. DRONE UÇUŞU -->
 <section class="hero" id="top">
   <div class="hero-stick">
-    <canvas id="sky" aria-hidden="true"></canvas>
-    <video id="heroVideo" muted playsinline loop preload="none" aria-hidden="true"></video>
+    <div class="hero-media" id="heroMedia" aria-hidden="true">
+      <div class="layer on"><video src="assets/hero/bogaz-1.mp4" poster="assets/hero/bogaz-1.jpg" muted playsinline loop autoplay preload="auto"></video></div>
+      <div class="layer"><video src="assets/hero/bogaz-2.mp4" poster="assets/hero/bogaz-2.jpg" muted playsinline loop preload="metadata"></video></div>
+      <div class="layer"><img src="assets/hero/h2.jpg" alt=""></div>
+    </div>
+    <div class="vignette" aria-hidden="true"></div>
     <div class="hud" aria-hidden="true">
       <span>İRTİFA <b id="alt">180</b> m</span>
-      <span>HIZ <b id="spd">42</b> km/s</span>
+      <span id="hudLoc">15 Temmuz Şehitler Köprüsü</span>
       <span class="rec">● REC</span>
     </div>
     <div class="cross" aria-hidden="true"></div>
@@ -97,20 +101,19 @@
 </section>
 
 <!-- 3. BÖLGELER -->
-<section class="band dark" id="bolgeler">
+<section class="band dark regions" id="bolgeler">
   <div class="wrap">
     <div class="head reveal">
       <div>
-        <h2>Bölgeleri yukarıdan tanıyın</h2>
-        <p class="sub">Her karede canlı drone görünümü. Bir bölgeye dokunun, o bölgedeki ilanları görün.</p>
-      </div>
-      <div class="arrows">
-        <button class="arr" data-d="-1" aria-label="Önceki bölge">‹</button>
-        <button class="arr" data-d="1" aria-label="Sonraki bölge">›</button>
+        <h2>Bölgeleri tanıyın</h2>
+        <p class="sub">Uzmanlık bölgelerimiz: her semtin karakteri, kime uygun olduğu ve güncel ilanları.</p>
       </div>
     </div>
+    <div class="rg">
+      <div class="rg-media" aria-hidden="true"><div class="rg-stick" id="rgStick"></div></div>
+      <div class="rg-list" id="rgList"></div>
+    </div>
   </div>
-  <div class="rail" id="rail" tabindex="0" aria-label="Bölgeler"></div>
 </section>
 
 <!-- 4. DEĞER ANALİZİ -->
@@ -270,13 +273,14 @@
       </div>
     </div>
   </div>
-  <div class="wrap foot-bottom"><span>© <span id="yr">2026</span> MUKEY Invest Gayrimenkul</span><span>Fotoğraflar: Unsplash</span></div>
+  <div class="wrap foot-bottom"><span>© <span id="yr">2026</span> MUKEY Invest Gayrimenkul</span><details class="credits"><summary>Görsel kaynakları</summary><div id="credits"></div></details></div>
 </footer>
 
 <!-- İLAN DETAY -->
 <dialog class="modal" id="modal" aria-labelledby="mTitle">
   <button class="x" id="mClose" aria-label="Kapat">×</button>
   <div class="gal">
+    <div class="bars" id="mBars" aria-hidden="true"></div>
     <div class="strip" id="mStrip" tabindex="0" aria-label="Fotoğraflar"></div>
     <button class="gnav prev" data-g="-1" aria-label="Önceki fotoğraf">‹</button>
     <button class="gnav next" data-g="1" aria-label="Sonraki fotoğraf">›</button>
@@ -291,7 +295,7 @@
     <dl class="specs" id="mSpecs"></dl>
     <p id="mDesc"></p>
     <ul class="feats" id="mFeats"></ul>
-    <div class="hero-actions">
+    <div class="hero-actions mact">
       <a class="btn red" href="#talep" id="mBook">Bu ilan için randevu al</a>
       <a class="btn line" id="mWa" target="_blank" rel="noopener">WhatsApp'tan sor</a>
       <button class="btn line" id="mCopy" type="button">Linki kopyala</button>

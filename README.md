@@ -19,7 +19,8 @@ Saf HTML/CSS/JavaScript; derleme gerektirmez, herhangi bir statik sunucuda çal�
 | "İlanlar örnektir" notu | `js/listings.js` → `window.ORNEK_NOTU = false` |
 | Fotoğraflar | `assets/foto/NN.jpg` (büyük) ve `NN-k.jpg` (küçük) |
 | Bölgeler ve m² fiyatları | `js/main.js` → `REGIONS` |
-| Gerçek drone videosu | `assets/drone-hero.mp4` adıyla koyun; varsa otomatik olarak çizimin yerine oynar |
+| Giriş (Boğaz) videoları | `assets/hero/bogaz-1.mp4`, `bogaz-2.mp4` ve `h2.jpg`; aynı adla yenisini koyarak değiştirin |
+| Bölge fotoğrafları | `assets/bolge/`, metin ve atıflar `js/main.js` içindeki `REGIONS` listesinde |
 
 ## Önizleme
 ```
@@ -29,4 +30,4 @@ python3 -m http.server 8000
 
 ## Notlar
 - Formların bir sunucusu yok; gönderince WhatsApp'ta hazır mesaj açılır (+90 530 170 41 49).
-- Fotoğraflar Unsplash lisansıyla kullanılmıştır, kaynak listesi `assets/foto/KAYNAK.txt`.
+- İlan fotoğrafları Unsplash (`assets/foto/KAYNAK.txt`); Boğaz ve semt görselleri Pexels ve Wikimedia Commons (`assets/KAYNAK-MEDYA.md`). CC BY / CC BY-SA görsellerin yazar adları sitenin altındaki "Görsel kaynakları" bölümünde gösterilir, kaldırmayın.
