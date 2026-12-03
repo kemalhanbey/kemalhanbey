@@ -152,7 +152,7 @@ function describe(q) {
 
 let cycleTimer = null;
 function cardHTML(l, i, big) {
-  const imgs = l.fotolar.slice(0, 5).map((n, k) => `<img src="${photo(n, !big)}" alt="" loading="lazy" ${k ? '' : 'class="cur"'}>`).join('');
+  const imgs = l.fotolar.slice(0, 5).map((n, k) => `<img src="${photo(n, true)}" srcset="${photo(n, true)} 640w, ${photo(n)} 1400w" sizes="${big ? '(max-width: 1000px) 100vw, 55vw' : '(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 420px'}" alt="" loading="lazy" ${k ? '' : 'class="cur"'}>`).join('');
   const facts = [l.m2 && `<span><b>${nf.format(l.m2)}</b> m²</span>`, l.oda && `<span><b>${esc(l.oda)}</b></span>`, l.banyo && `<span><b>${l.banyo}</b> banyo</span>`].filter(Boolean).join('');
   return `<button type="button" class="card rise${big ? ' big' : ''}" data-id="${esc(l.id)}" style="--d:${(i % 3) * 120}ms" aria-label="${esc(l.baslik)} detayını aç">
     <div class="shot"><span class="${l.tip === 'Kiralık' ? 'tag kira' : 'tag'}">${esc(l.tip)}</span><div class="par">${imgs}</div>
@@ -419,7 +419,7 @@ semtPanels.addEventListener('click', e => {
 const VILLA = LIST.find(l => l.id === 'gokturk-havuzlu-villa');
 const ROOMS = [[26, 'Salon', 'Şömineli, çift cepheli yaşam alanı'], [0, 'Mutfak', 'Ada tezgâh, ankastre cihazlar'], [38, 'Yatak odası', 'Ebeveyn banyolu, giyinme odalı'], [24, 'Banyo', 'Doğal taş, yağmur duşu'], [31, 'Teras', 'Havuza ve ormana açılan cam cephe']];
 const ev = $('#ev'), evTrack = $('#evTrack'), evEnd = $('#evEnd');
-evTrack.innerHTML = ROOMS.map(([n, t, s], i) => `<figure class="room"><img src="${photo(n)}" alt="${esc(VILLA.baslik)}: ${t}" loading="lazy"><figcaption><span>${String(i + 1).padStart(2, '0')}</span><b>${t}</b><small>${s}</small></figcaption></figure>`).join('');
+evTrack.innerHTML = ROOMS.map(([n, t, s], i) => `<figure class="room"><picture><source media="(max-aspect-ratio: 4/5)" srcset="${photo(n).replace('.jpg', '-m.jpg')}"><img src="${photo(n)}" alt="${esc(VILLA.baslik)}: ${t}" loading="lazy"></picture><figcaption><span>${String(i + 1).padStart(2, '0')}</span><b>${t}</b><small>${s}</small></figcaption></figure>`).join('');
 evEnd.innerHTML = `<p class="eyebrow">Göktürk · ${esc(VILLA.tur)}</p><h3>${esc(VILLA.baslik)}</h3>
   <div class="ev-specs"><span><b>${VILLA.m2}</b> m²</span><span><b>${esc(VILLA.oda)}</b> oda</span><span><b>${VILLA.banyo}</b> banyo</span><span><b>900</b> m² bahçe</span></div>
   <b class="ev-price">${money(VILLA)}</b>
