@@ -345,51 +345,120 @@ function fromHash() { if (location.hash.startsWith('#ilan-')) openListing(locati
 addEventListener('hashchange', fromHash);
 
 /* ================================================================
-   6) BÖLGELER – sabit büyük fotoğraf, kaydırdıkça semt değişir
+   6) SAHNELER: sabitlenen ekranlar, kaydırma = zaman çizelgesi
    ================================================================ */
-const rgStick = $('#rgStick'), rgList = $('#rgList');
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const ease = t => 1 - (1 - t) ** 3;
+const seg = (p, a, b) => clamp01((p - a) / (b - a)); // p, [a,b] aralığında 0→1
+function sceneP(el) { // sahnenin kaydırma ilerlemesi 0→1
+  const r = el.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return null;
+  return clamp01(-r.top / Math.max(1, r.height - innerHeight));
+}
+
+/* ---------- SEMTLER: her semt başka yönden gelir ---------- */
 const RG = REGIONS.filter(r => r.foto);
-rgStick.innerHTML = RG.map((r, i) => `<figure class="rg-img${i ? '' : ' on'}" data-i="${i}">
-  ${r.foto.map((f, k) => `<img src="assets/bolge/${f.d}" alt="${esc(r.ad)}: ${esc(f.t)}" loading="lazy" class="${k ? 'b' : 'a'}">`).join('')}
-  <figcaption><b>${esc(r.ad)}</b><span>${esc(r.foto[0].t)}</span></figcaption>
-  <small class="credit">Foto: ${esc(r.foto[0].y)} · ${esc(r.foto[0].l)}</small></figure>`).join('');
-rgList.innerHTML = RG.map((r, i) => {
-  const n = LIST.filter(l => l.bolge === r.ad).length;
-  return `<article class="rg-item" data-i="${i}">
-    <figure class="rg-mob"><img src="assets/bolge/${r.foto[0].d}" alt="${esc(r.ad)}: ${esc(r.foto[0].t)}" loading="lazy"><small class="credit">Foto: ${esc(r.foto[0].y)} · ${esc(r.foto[0].l)}</small></figure>
-    <span class="rg-no">${String(i + 1).padStart(2, '0')}</span>
-    <h3>${esc(r.ad)}</h3>
-    <p>${esc(r.uzun)}</p>
-    <ul>${r.arti.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-    <div class="rg-meta"><span>Kime uygun: <b>${esc(r.kime)}</b></span></div>
-    <button type="button" class="btn ${n ? 'red' : 'line'}" data-r="${esc(r.ad)}">${n ? `${n} ilanı gör` : 'Bu bölgede ev arıyorum'}</button>
+const DIRS = ['c', 'r', 'b', 'l', 't', 'r'];
+const semt = $('#bolgeler'), semtPanels = $('#semtPanels'), semtIndex = $('#semtIndex');
+semt.style.height = (RG.length * 100 + 60) + 'vh';
+semtPanels.innerHTML = RG.map((r, i) => {
+  const n = LIST.filter(l => l.bolge === r.ad).length, f = r.foto;
+  return `<article class="sp" data-dir="${DIRS[i % DIRS.length]}" style="z-index:${i + 1}">
+    <img class="sp-bg" src="assets/bolge/${f[0].d}" alt="${esc(r.ad)}: ${esc(f[0].t)}" ${i ? 'loading="lazy"' : ''}>
+    <div class="sp-shade"></div>
+    <figure class="sp-card"><img src="assets/bolge/${f[1].d}" alt="${esc(r.ad)}: ${esc(f[1].t)}" loading="lazy"><figcaption>${esc(f[1].t)}</figcaption></figure>
+    <div class="sp-txt">
+      <span class="sp-no">${String(i + 1).padStart(2, '0')} / ${String(RG.length).padStart(2, '0')}</span>
+      <h3 class="sp-name">${esc(r.ad)}</h3>
+      <p>${esc(r.uzun)}</p>
+      <div class="sp-meta"><span>Ort. m²* <b>${nf.format(r.m2)} ₺</b></span><span>Kime uygun <b>${esc(r.kime)}</b></span></div>
+      <button type="button" class="btn ${n ? 'red' : 'glass'}" data-r="${esc(r.ad)}">${n ? `${n} ilanı gör →` : 'Bu bölgede ev arıyorum →'}</button>
+    </div>
+    <small class="credit">Foto: ${esc(f[0].y)} · ${esc(f[0].l)}</small>
   </article>`;
 }).join('');
-const rgObs = new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return;
-  const i = +e.target.dataset.i;
-  rgStick.querySelectorAll('.rg-img').forEach(f => f.classList.toggle('on', +f.dataset.i === i));
-  rgList.querySelectorAll('.rg-item').forEach(a => a.classList.toggle('on', +a.dataset.i === i));
-}), { rootMargin: '-45% 0px -45% 0px' });
-rgList.querySelectorAll('.rg-item').forEach(a => rgObs.observe(a));
-// semt fotoğrafı kaydırma oranında yavaşça yakınlaşır, ikinci fotoğraf belirir
-function rgScroll() {
-  if (reduce) return;
-  const box = rgList.getBoundingClientRect();
-  if (box.bottom < 0 || box.top > innerHeight) return;
-  rgList.querySelectorAll('.rg-item').forEach(a => {
-    const r = a.getBoundingClientRect(), k = Math.min(1, Math.max(0, 1 - (r.top + r.height / 2) / innerHeight));
-    const f = rgStick.querySelector(`.rg-img[data-i="${a.dataset.i}"]`);
-    f.style.setProperty('--k', k.toFixed(3));
+semtIndex.innerHTML = RG.map((r, i) => `<li><button type="button" data-i="${i}">${esc(r.ad)}</button></li>`).join('') + '<li class="also">+ Sultangazi</li>';
+const sps = [...semtPanels.children], sIdx = [...semtIndex.querySelectorAll('button')];
+const HOLD = .35; // her semt biriminin ilk %35'i bekleme, kalanı bir sonrakinin gelişi
+function semtFrame() {
+  const p = sceneP(semt); if (p === null) return;
+  const P = p * (RG.length - 1 + .5);
+  let active = 0;
+  sps.forEach((el, i) => {
+    const e = i === 0 ? 1 : ease(clamp01((P - (i - 1) - HOLD) / (1 - HOLD)));
+    const next = i + 1 < sps.length ? ease(clamp01((P - i - HOLD) / (1 - HOLD))) : 0;
+    if (e > .5) active = i;
+    const d = el.dataset.dir, u = (1 - e) * 100;
+    el.style.clipPath = reduce ? '' : d === 'r' ? `inset(0 0 0 ${u}%)` : d === 'l' ? `inset(0 ${u}% 0 0)` : d === 'b' ? `inset(${u}% 0 0 0)` : d === 't' ? `inset(0 0 ${u}% 0)` : `circle(${e * 80}% at 50% 50%)`;
+    el.style.visibility = e <= 0 ? 'hidden' : '';
+    const [dx, dy] = { r: [1, 0], l: [-1, 0], b: [0, 1], t: [0, -1], c: [0, 0] }[d];
+    el.style.setProperty('--ix', (dx * (1 - e) * 30) + '%');   // fotoğraf geldiği yönden kayar
+    el.style.setProperty('--iy', (dy * (1 - e) * 30) + '%');
+    el.style.setProperty('--tx', (-dx * (1 - e) * 60) + 'vw'); // yazı ters yönden gelir
+    el.style.setProperty('--ty', (-dy * (1 - e) * 40) + 'vh');
+    el.style.setProperty('--e', e.toFixed(3));
+    el.style.setProperty('--hold', clamp01(P - i + 1).toFixed(3));
+    el.style.setProperty('--out', next.toFixed(3));           // sonraki gelirken geri çekilir
   });
+  sIdx.forEach((b, i) => b.classList.toggle('on', i === active));
 }
-addEventListener('scroll', () => requestAnimationFrame(rgScroll), { passive: true });
-rgList.addEventListener('click', e => {
+semtIndex.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i, span = semt.offsetHeight - innerHeight;
+  const P = i === 0 ? 0 : (i - 1) + 1; // gelişin bittiği an
+  scrollTo({ top: semt.offsetTop + span * Math.min(1, (P + .05) / (RG.length - 1 + .5)), behavior: reduce ? 'auto' : 'smooth' });
+});
+semtPanels.addEventListener('click', e => {
   const b = e.target.closest('button[data-r]'); if (!b) return;
   const r = b.dataset.r;
   if (LIST.some(l => l.bolge === r)) { state.q = null; setRegion(r); dive('#tumu', r); }
   else { showTab('danis'); dive('#talep', r); }
 });
+
+/* ---------- EV: yaklaş, kapı kapanır, açılır, odaları gez ---------- */
+const VILLA = LIST.find(l => l.id === 'gokturk-havuzlu-villa');
+const ROOMS = [[26, 'Salon', 'Şömineli, çift cepheli yaşam alanı'], [0, 'Mutfak', 'Ada tezgâh, ankastre cihazlar'], [38, 'Yatak odası', 'Ebeveyn banyolu, giyinme odalı'], [24, 'Banyo', 'Doğal taş, yağmur duşu'], [31, 'Teras', 'Havuza ve ormana açılan cam cephe']];
+const ev = $('#ev'), evTrack = $('#evTrack'), evEnd = $('#evEnd');
+evTrack.innerHTML = ROOMS.map(([n, t, s], i) => `<figure class="room"><img src="${photo(n)}" alt="${esc(VILLA.baslik)}: ${t}" loading="lazy"><figcaption><span>${String(i + 1).padStart(2, '0')}</span><b>${t}</b><small>${s}</small></figcaption></figure>`).join('');
+evEnd.innerHTML = `<p class="eyebrow">Göktürk · ${esc(VILLA.tur)}</p><h3>${esc(VILLA.baslik)}</h3>
+  <div class="ev-specs"><span><b>${VILLA.m2}</b> m²</span><span><b>${esc(VILLA.oda)}</b> oda</span><span><b>${VILLA.banyo}</b> banyo</span><span><b>900</b> m² bahçe</span></div>
+  <b class="ev-price">${money(VILLA)}</b>
+  <div class="hero-actions"><button type="button" class="btn red" id="evOpen">Villayı incele</button><a class="btn glass" href="#talep" data-tab="randevu" id="evBook">Gezmek için randevu al</a></div>`;
+$('#evOpen').addEventListener('click', () => openListing(VILLA.id));
+$('#evBook').addEventListener('click', () => { $('#ilanSel').value = VILLA.id; });
+const rooms = [...evTrack.children], leafL = ev.querySelector('.leaf.l'), leafR = ev.querySelector('.leaf.r');
+function evFrame() {
+  const p = sceneP(ev); if (p === null) return;
+  const zoom = ease(seg(p, 0, .24)), close = ease(seg(p, .14, .28)), turn = seg(p, .28, .34), open = ease(seg(p, .34, .5));
+  const pan = seg(p, .52, .88), end = ease(seg(p, .88, .97));
+  ev.style.setProperty('--zoom', zoom.toFixed(3));
+  ev.style.setProperty('--close', close.toFixed(3));
+  ev.style.setProperty('--turn', turn.toFixed(3));
+  ev.style.setProperty('--open', open.toFixed(3));
+  ev.style.setProperty('--end', end.toFixed(3));
+  ev.style.setProperty('--rc', seg(p, .55, .6).toFixed(3));
+  ev.style.setProperty('--cap1', (1 - seg(p, .1, .18)).toFixed(3));
+  ev.style.setProperty('--cap2', (seg(p, .36, .42) * (1 - seg(p, .48, .53))).toFixed(3));
+  const x = pan * (rooms.length - 1);
+  evTrack.style.transform = `translate3d(${-x * 100}vw,0,0)`;
+  rooms.forEach((r, i) => r.style.setProperty('--k', (i - x).toFixed(3)));
+  ev.classList.toggle('ev-fin', end > .5);
+}
+
+/* ---------- bölüm çubuğu ---------- */
+const chapLinks = [...$('#chap').querySelectorAll('a')];
+const chapSecs = chapLinks.map(a => $(a.getAttribute('href')));
+function chapFrame() {
+  let cur = 0;
+  chapSecs.forEach((s, i) => { if (s && s.getBoundingClientRect().top < innerHeight * .5) cur = i; });
+  chapLinks.forEach((a, i) => a.classList.toggle('on', i === cur));
+}
+
+function scenesFrame() { semtFrame(); evFrame(); chapFrame(); }
+addEventListener('scroll', () => requestAnimationFrame(scenesFrame), { passive: true });
+addEventListener('resize', scenesFrame);
+scenesFrame();
+
 // görsel kaynakları (lisans gereği yazar adları)
 const CREDITS = [
   ['Boğaz drone videoları', 'Kenan Turguç', 'Pexels', 'https://www.pexels.com/video/aerial-view-of-15-july-martyrs-bridge-istanbul-33991511/'],
@@ -411,6 +480,8 @@ function manScroll() {
   const p = reduce ? 1 : Math.min(1, Math.max(0, (innerHeight * .75 - r.top) / (r.height - innerHeight * .4)));
   const lit = p * words.length * 1.08;
   words.forEach((w, i) => w.style.setProperty('--o', Math.min(1, Math.max(.12, lit - i)).toFixed(2)));
+  manWrap.style.setProperty('--kd', clamp01(p * 2.2).toFixed(3));
+  manWrap.style.setProperty('--kr', ease(seg(p, .45, .8)).toFixed(3));
 }
 // portre: perde açılır gibi belirir, kaydırınca hafif paralaks
 const portraitImg = $('#portrait img');

@@ -34,6 +34,16 @@
   <button class="burger" id="burger" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span></button>
 </header>
 
+<nav class="chap" id="chap" aria-label="Bölümler">
+  <a href="#top"><i></i><span>Şehir</span></a>
+  <a href="#bolgeler"><i></i><span>Semtler</span></a>
+  <a href="#ev"><i></i><span>Ev</span></a>
+  <a href="#hakkimda"><i></i><span>Anahtar</span></a>
+  <a href="#firsatlar"><i></i><span>Fırsatlar</span></a>
+  <a href="#portfoy"><i></i><span>Portföy</span></a>
+  <a href="#talep"><i></i><span>İletişim</span></a>
+</nav>
+
 <!-- 1. DRONE UÇUŞU -->
 <section class="hero" id="top">
   <div class="hero-stick">
@@ -72,10 +82,36 @@
   </div>
 </section>
 
-<!-- 2. BEN KİMİM -->
+<!-- 2. SEMTLER: her semt farklı yönden gelir -->
+<section class="scene semt" id="bolgeler" aria-label="Faaliyet bölgeleri">
+  <div class="stage">
+    <div class="semt-panels" id="semtPanels"></div>
+    <p class="chap-tag">Bölüm 02 · Semtler</p>
+    <ol class="semt-index" id="semtIndex"></ol>
+  </div>
+</section>
+
+<!-- 3. EV: villaya iniş, kapı açılır, odalar arasında yatay gezinti -->
+<section class="scene ev" id="ev" aria-label="Bir eve giriş">
+  <div class="stage">
+    <div class="ev-in"><div class="ev-track" id="evTrack"></div></div>
+    <div class="ev-out"><img src="assets/foto/23.jpg" alt="Göktürk'te havuzlu modern villa"></div>
+    <div class="door" aria-hidden="true">
+      <div class="leaf l"><span class="knob"></span></div>
+      <div class="leaf r"><span class="knob"></span></div>
+    </div>
+    <p class="chap-tag">Bölüm 03 · Ev</p>
+    <div class="ev-cap ev-cap1"><b>Göktürk'te, ormanın kıyısında bir villa.</b><span>Kaydırın, kapıya yaklaşalım.</span></div>
+    <div class="ev-cap ev-cap2"><b>Hoş geldiniz.</b><span>Kapıyı sizin için biz açıyoruz.</span></div>
+    <div class="ev-end" id="evEnd"></div>
+  </div>
+</section>
+
+<!-- 4. ANAHTAR / BEN KİMİM -->
 <section class="manifest-wrap" id="hakkimda">
   <div class="manifest-stick">
-    <p class="eyebrow">MUKEY Invest · Yakup Karatopcu</p>
+    <svg class="key" id="key" viewBox="0 0 320 120" aria-hidden="true"><path pathLength="1" d="M60 20a40 40 0 1 0 0.1 0zM60 42a18 18 0 1 0 0.1 0zM100 60h200M300 60v26M300 86h-18M276 60v22M276 82h-14M250 60v16" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <p class="eyebrow">Bölüm 04 · Anahtar</p>
     <p class="manifest" id="manifest">Doğru mülk, doğru zaman, doğru platform. İstanbul'da gayrimenkulü bir ilan olarak değil, ailenizin ve birikiminizin geleceğini belirleyen bir yatırım kararı olarak ele alıyorum.</p>
   </div>
 </section>
@@ -110,7 +146,7 @@
   </div>
 </section>
 
-<!-- 3. YATIRIM FIRSATLARI -->
+<!-- 5. YATIRIM FIRSATLARI -->
 <section class="opps" id="firsatlar">
   <div class="opps-stick">
     <div class="opps-head">
@@ -122,24 +158,8 @@
   </div>
 </section>
 
-<!-- 4. BÖLGELER -->
-<section class="band dark regions" id="bolgeler">
-  <div class="wrap">
-    <div class="head reveal">
-      <div>
-        <p class="eyebrow">Faaliyet bölgelerim</p>
-        <h2>Şu semtlerde aktif çalışıyorum</h2>
-        <p class="sub">Kaydırın; her semt karakterini, kime uygun olduğunu ve güncel ilanlarını anlatsın.</p>
-      </div>
-    </div>
-    <div class="rg">
-      <div class="rg-media" aria-hidden="true"><div class="rg-stick" id="rgStick"></div></div>
-      <div class="rg-list" id="rgList"></div>
-    </div>
-  </div>
-</section>
 
-<!-- 5. ÖNE ÇIKAN PORTFÖY -->
+<!-- 6. ÖNE ÇIKAN PORTFÖY -->
 <section class="band" id="portfoy">
   <div class="wrap">
     <div class="head reveal">
@@ -167,7 +187,7 @@
   </div>
 </section>
 
-<!-- 6. HİZMETLER -->
+<!-- 7. HİZMETLER -->
 <section class="band soft" id="hizmetler">
   <div class="wrap">
     <h2 class="reveal">Uçtan uca danışmanlık</h2>
@@ -176,7 +196,7 @@
   </div>
 </section>
 
-<!-- 7. DEĞER ANALİZİ -->
+<!-- 8. DEĞER ANALİZİ -->
 <section class="band value" id="deger">
   <div class="wrap value-grid">
     <div class="reveal">
@@ -204,7 +224,7 @@
   </div>
 </section>
 
-<!-- 8. TALEP MERKEZİ -->
+<!-- 9. TALEP MERKEZİ -->
 <section class="band dark" id="talep">
   <div class="wrap">
     <div class="head reveal">
@@ -274,7 +294,7 @@
   </div>
 </section>
 
-<!-- 9. İLETİŞİM / FOOTER -->
+<!-- 10. İLETİŞİM / FOOTER -->
 <footer class="foot" id="iletisim">
   <div class="wrap foot-grid">
     <div class="foot-brand">
