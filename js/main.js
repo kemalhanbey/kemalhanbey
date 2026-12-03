@@ -317,10 +317,10 @@ function renderCards(animate = true) {
   grid.innerHTML = items.map((l, i) => {
     const imgs = l.fotolar.slice(0, 5).map((n, k) => `<img src="${photo(n, true)}" alt="" loading="lazy" ${k ? '' : 'class="cur"'}>`).join('');
     const facts = [l.m2 && `<span><b>${nf.format(l.m2)}</b> m²</span>`, l.oda && `<span><b>${esc(l.oda)}</b></span>`, l.banyo && `<span><b>${l.banyo}</b> banyo</span>`].filter(Boolean).join('');
-    return `<button type="button" class="card${animate ? ' enter' : ''}" data-id="${esc(l.id)}" style="animation-delay:${i * 70}ms" aria-label="${esc(l.baslik)} detayını aç">
-      <div class="shot"><span class="${l.tip === 'Kiralık' ? 'tag kira' : 'tag'}">${esc(l.tip)}</span>${imgs}
+    return `<button type="button" class="card rise" data-id="${esc(l.id)}" style="--d:${(i % 3) * 120}ms" aria-label="${esc(l.baslik)} detayını aç">
+      <div class="shot"><span class="${l.tip === 'Kiralık' ? 'tag kira' : 'tag'}">${esc(l.tip)}</span><div class="par">${imgs}</div>
         <span class="dots">${l.fotolar.slice(0, 5).map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>
-        <span class="pcount">▣ ${l.fotolar.length + (l.drone ? 1 : 0)}</span></div>
+        <span class="pcount">▣ ${l.fotolar.length}</span><span class="peek">İncele →</span></div>
       <div class="body"><span class="price">${money(l)}</span><h3>${esc(l.baslik)}</h3><p class="loc">${esc(l.konum)}</p><div class="facts">${facts}</div></div></button>`;
   }).join('');
   grid.querySelectorAll('.card').forEach(card => {
@@ -329,9 +329,23 @@ function renderCards(animate = true) {
     const step = () => { imgs[k].classList.remove('cur'); dots[k].classList.remove('on'); k = (k + 1) % imgs.length; imgs[k].classList.add('cur'); dots[k].classList.add('on'); };
     card.addEventListener('mouseenter', () => { clearInterval(cycleTimer); if (imgs.length > 1) cycleTimer = setInterval(step, 1100); });
     card.addEventListener('mouseleave', () => clearInterval(cycleTimer));
-    card.addEventListener('click', () => openListing(card.dataset.id));
+    card.addEventListener('click', () => openListing(card.dataset.id, card));
+    card.addEventListener('pointermove', e => { if (reduce || e.pointerType !== 'mouse') return; const r = card.getBoundingClientRect(); card.style.setProperty('--rx', ((e.clientY - r.top) / r.height - .5) * -6 + 'deg'); card.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 8 + 'deg'); });
+    card.addEventListener('pointerleave', () => { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); });
+    riseObs.observe(card);
   });
+  if (!animate) grid.querySelectorAll('.card').forEach(c => { if (c.getBoundingClientRect().top < innerHeight) c.classList.add('up'); });
+  parallax();
 }
+const riseObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('up'); riseObs.unobserve(e.target); } }), { threshold: .15, rootMargin: '0px 0px -8% 0px' });
+function parallax() {
+  if (reduce) return;
+  for (const c of grid.querySelectorAll('.card')) {
+    const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue;
+    c.style.setProperty('--py', ((r.top + r.height / 2) / innerHeight - .5) * -28 + 'px');
+  }
+}
+addEventListener('scroll', () => requestAnimationFrame(parallax), { passive: true });
 $$('.tabs button').forEach(b => b.addEventListener('click', () => {
   $$('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
   state.tip = b.dataset.f; renderCards();
