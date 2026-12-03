@@ -151,7 +151,29 @@ function describe(q) {
 }
 
 let cycleTimer = null;
-function renderCards(animate = true) {
+function cardHTML(l, i, big) {
+  const imgs = l.fotolar.slice(0, 5).map((n, k) => `<img src="${photo(n, !big)}" alt="" loading="lazy" ${k ? '' : 'class="cur"'}>`).join('');
+  const facts = [l.m2 && `<span><b>${nf.format(l.m2)}</b> m²</span>`, l.oda && `<span><b>${esc(l.oda)}</b></span>`, l.banyo && `<span><b>${l.banyo}</b> banyo</span>`].filter(Boolean).join('');
+  return `<button type="button" class="card rise${big ? ' big' : ''}" data-id="${esc(l.id)}" style="--d:${(i % 3) * 120}ms" aria-label="${esc(l.baslik)} detayını aç">
+    <div class="shot"><span class="${l.tip === 'Kiralık' ? 'tag kira' : 'tag'}">${esc(l.tip)}</span><div class="par">${imgs}</div>
+      <span class="dots">${l.fotolar.slice(0, 5).map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>
+      <span class="pcount">▣ ${l.fotolar.length}</span><span class="peek">İncele →</span></div>
+    <div class="body"><span class="rgn">${esc(l.bolge)}</span><span class="price">${money(l)}</span><h3>${esc(l.baslik)}</h3><p class="loc">${esc(l.konum)}</p><div class="facts">${facts}</div></div></button>`;
+}
+function bindCards(root) {
+  root.querySelectorAll('.card').forEach(card => {
+    const imgs = card.querySelectorAll('.shot img'), dots = card.querySelectorAll('.dots i');
+    let k = 0;
+    const step = () => { imgs[k].classList.toggle('cur', false); dots[k].classList.toggle('on', false); k = (k + 1) % imgs.length; imgs[k].classList.add('cur'); dots[k].classList.add('on'); };
+    card.addEventListener('mouseenter', () => { clearInterval(cycleTimer); if (imgs.length > 1) cycleTimer = setInterval(step, 1100); });
+    card.addEventListener('mouseleave', () => clearInterval(cycleTimer));
+    card.addEventListener('click', () => openListing(card.dataset.id, card));
+    card.addEventListener('pointermove', e => { if (reduce || e.pointerType !== 'mouse') return; const r = card.getBoundingClientRect(); card.style.setProperty('--rx', ((e.clientY - r.top) / r.height - .5) * -6 + 'deg'); card.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 8 + 'deg'); });
+    card.addEventListener('pointerleave', () => { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); });
+    riseObs.observe(card);
+  });
+}
+function renderCards() {
   const items = LIST.filter(l => (state.tip === 'all' || l.tip === state.tip) && (!state.bolge || l.bolge === state.bolge) && matches(l, state.q));
   resultLine.innerHTML = state.q
     ? `Akıllı arama: <b>${esc(describe(state.q))}</b> → ${items.length} ilan <button class="linkbtn" id="clearQ" type="button">Temizle</button>`
@@ -161,33 +183,31 @@ function renderCards(animate = true) {
     grid.innerHTML = `<div class="empty"><b>Bu kriterde şu an ilan yok.</b><br>Aradığınızı yazın, portföy dışındaki fırsatları da sizin için tarayalım.<br><a class="btn red" href="#talep" data-tab="danis">Talep bırak</a></div>`;
     return;
   }
-  grid.innerHTML = items.map((l, i) => {
-    const imgs = l.fotolar.slice(0, 5).map((n, k) => `<img src="${photo(n, true)}" alt="" loading="lazy" ${k ? '' : 'class="cur"'}>`).join('');
-    const facts = [l.m2 && `<span><b>${nf.format(l.m2)}</b> m²</span>`, l.oda && `<span><b>${esc(l.oda)}</b></span>`, l.banyo && `<span><b>${l.banyo}</b> banyo</span>`].filter(Boolean).join('');
-    return `<button type="button" class="card rise" data-id="${esc(l.id)}" style="--d:${(i % 3) * 120}ms" aria-label="${esc(l.baslik)} detayını aç">
-      <div class="shot"><span class="${l.tip === 'Kiralık' ? 'tag kira' : 'tag'}">${esc(l.tip)}</span><div class="par">${imgs}</div>
-        <span class="dots">${l.fotolar.slice(0, 5).map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>
-        <span class="pcount">▣ ${l.fotolar.length}</span><span class="peek">İncele →</span></div>
-      <div class="body"><span class="price">${money(l)}</span><h3>${esc(l.baslik)}</h3><p class="loc">${esc(l.konum)}</p><div class="facts">${facts}</div></div></button>`;
-  }).join('');
-  grid.querySelectorAll('.card').forEach(card => {
-    const imgs = card.querySelectorAll('.shot img'), dots = card.querySelectorAll('.dots i');
-    let k = 0;
-    const step = () => { imgs[k].classList.remove('cur'); dots[k].classList.remove('on'); k = (k + 1) % imgs.length; imgs[k].classList.add('cur'); dots[k].classList.add('on'); };
-    card.addEventListener('mouseenter', () => { clearInterval(cycleTimer); if (imgs.length > 1) cycleTimer = setInterval(step, 1100); });
-    card.addEventListener('mouseleave', () => clearInterval(cycleTimer));
-    card.addEventListener('click', () => openListing(card.dataset.id, card));
-    card.addEventListener('pointermove', e => { if (reduce || e.pointerType !== 'mouse') return; const r = card.getBoundingClientRect(); card.style.setProperty('--rx', ((e.clientY - r.top) / r.height - .5) * -6 + 'deg'); card.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 8 + 'deg'); });
-    card.addEventListener('pointerleave', () => { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); });
-    riseObs.observe(card);
-  });
-  if (!animate) grid.querySelectorAll('.card').forEach(c => { if (c.getBoundingClientRect().top < innerHeight) c.classList.add('up'); });
+  grid.innerHTML = items.map((l, i) => cardHTML(l, i)).join('');
+  bindCards(grid);
   parallax();
 }
+// vitrin: her bölgeden farklı amaca göre seçilmiş 4 ilan
+const VITRIN = ['gokturk-havuzlu-villa', 'kagithane-rezidans-2-1', 'fatih-tarihi-yarimada-1-1', 'basaksehir-site-3-1'];
+const vitrin = $('#vitrin');
 const riseObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('up'); riseObs.unobserve(e.target); } }), { threshold: .15, rootMargin: '0px 0px -8% 0px' });
+vitrin.innerHTML = VITRIN.map(id => LIST.find(l => l.id === id)).filter(Boolean).map((l, i) => cardHTML(l, i, i === 0)).join('');
+bindCards(vitrin);
+const tumu = $('#tumu'), allBtn = $('#allBtn');
+const allTxt = `Tüm portföyü gör (${LIST.length} ilan)`;
+allBtn.textContent = allTxt;
+function openAll() {
+  if (!tumu.hidden) return;
+  tumu.hidden = false; allBtn.textContent = 'Portföyü daralt'; allBtn.setAttribute('aria-expanded', 'true');
+  renderCards();
+}
+allBtn.addEventListener('click', () => {
+  if (tumu.hidden) { openAll(); tumu.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }
+  else { tumu.hidden = true; allBtn.textContent = allTxt; allBtn.setAttribute('aria-expanded', 'false'); }
+});
 function parallax() {
   if (reduce) return;
-  for (const c of grid.querySelectorAll('.card')) {
+  for (const c of $$('#grid .card, #vitrin .card')) {
     const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue;
     c.style.setProperty('--py', ((r.top + r.height / 2) / innerHeight - .5) * -28 + 'px');
   }
@@ -195,11 +215,12 @@ function parallax() {
 addEventListener('scroll', () => requestAnimationFrame(parallax), { passive: true });
 $$('.tabs button').forEach(b => b.addEventListener('click', () => {
   $$('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-  state.tip = b.dataset.f; renderCards();
+  state.tip = b.dataset.f; openAll(); renderCards();
 }));
 const regionChips = $('#regionChips');
 regionChips.innerHTML = ['Tümü', ...REGIONS.map(r => r.ad)].map((r, i) => `<button type="button" aria-pressed="${i === 0}" data-r="${i ? esc(r) : ''}">${esc(r)}</button>`).join('');
 function setRegion(r) {
+  openAll();
   state.bolge = r;
   regionChips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === r));
   renderCards();
@@ -212,7 +233,8 @@ function runAsk(text) {
   state.tip = 'all'; state.bolge = '';
   $$('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.f === 'all'));
   regionChips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === ''));
-  dive('#portfoy', 'Aranıyor…');
+  openAll();
+  dive('#tumu', 'Aranıyor…');
   setTimeout(renderCards, 450);
 }
 $('#ask').addEventListener('submit', e => { e.preventDefault(); runAsk($('#askIn').value); });
@@ -365,7 +387,7 @@ addEventListener('scroll', () => requestAnimationFrame(rgScroll), { passive: tru
 rgList.addEventListener('click', e => {
   const b = e.target.closest('button[data-r]'); if (!b) return;
   const r = b.dataset.r;
-  if (LIST.some(l => l.bolge === r)) { state.q = null; setRegion(r); dive('#portfoy', r); }
+  if (LIST.some(l => l.bolge === r)) { state.q = null; setRegion(r); dive('#tumu', r); }
   else { showTab('danis'); dive('#talep', r); }
 });
 // görsel kaynakları (lisans gereği yazar adları)
@@ -376,6 +398,94 @@ const CREDITS = [
   ['İlan fotoğrafları', 'çeşitli', 'Unsplash', 'https://unsplash.com/license']
 ];
 $('#credits').innerHTML = '<ul>' + CREDITS.map(([t, y, l, u]) => `<li>${esc(t)}: ${esc(y)} · <a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a></li>`).join('') + '</ul>';
+
+/* ================================================================
+   6b) BEN KİMİM: kaydırdıkça kelime kelime aydınlanan manifesto
+   ================================================================ */
+const manifest = $('#manifest'), manWrap = $('#hakkimda');
+manifest.innerHTML = manifest.textContent.trim().split(/\s+/).map((w, i) => `<span style="--w:${i}">${esc(w)}</span> `).join('');
+const words = [...manifest.children];
+function manScroll() {
+  const r = manWrap.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  const p = reduce ? 1 : Math.min(1, Math.max(0, (innerHeight * .75 - r.top) / (r.height - innerHeight * .4)));
+  const lit = p * words.length * 1.08;
+  words.forEach((w, i) => w.style.setProperty('--o', Math.min(1, Math.max(.12, lit - i)).toFixed(2)));
+}
+// portre: perde açılır gibi belirir, kaydırınca hafif paralaks
+const portraitImg = $('#portrait img');
+function portraitScroll() {
+  if (reduce) return;
+  const r = portraitImg.parentNode.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  portraitImg.style.setProperty('--py', (((r.top + r.height / 2) / innerHeight) - .5) * -40 + 'px');
+}
+
+/* ================================================================
+   6c) YATIRIM FIRSATLARI: dikey kaydırma yatay yolculuğa dönüşür
+   ================================================================ */
+const m2 = ad => nf.format(REGIONS.find(r => r.ad === ad).m2);
+const OPPS = [
+  { t: 'Kira geliri', h: 'Her ay düzenli gelir', img: 'assets/bolge/fatih-1.jpg',
+    p: 'Tarihi yarımadada turizm, Kağıthane\'de plaza çalışanları: kiracı bulmanın en kolay olduğu iki bölge. Doğru daireyi doğru fiyattan alıp kiracısıyla birlikte teslim ediyoruz.',
+    r: ['Fatih', 'Kağıthane'], li: ['Kısa ve uzun dönem kiralama', 'Kiracı bulma ve sözleşme', 'Getiri hesabı alım öncesi'], go: { t: 'Kiralık ilanlar', tip: 'Kiralık' } },
+  { t: 'Değer artışı', h: 'Bugün alın, yarın kazanın', img: 'assets/bolge/basaksehir-1.jpg',
+    p: 'Yeni metro hatları, şehir hastanesi ve planlı projeler. Başakşehir ve Eyüpsultan\'da altyapı geldikçe yükselen değeri, erken girerek yakalıyoruz.',
+    r: ['Başakşehir', 'Eyüpsultan'], li: ['Proje aşamasında fırsatlar', 'Raylı sisteme yakın adresler', 'Orta vadeli yatırım planı'], go: { t: 'Başakşehir ilanları', bolge: 'Başakşehir' } },
+  { t: 'Prestijli yaşam', h: 'Ormanın içinde, şehrin yanında', img: 'assets/bolge/gokturk-1.jpg',
+    p: 'Göktürk ve Kemerburgaz\'da bahçeli villalar, güvenlikli siteler ve uluslararası okullar. Hem aileniz için bir yaşam alanı hem de değerini koruyan bir varlık.',
+    r: ['Göktürk', 'Kemerburgaz'], li: ['Müstakil villa ve köşkler', 'Okul ve sosyal yaşam analizi', 'Gizlilikle yürütülen satışlar'], go: { t: 'Göktürk villaları', bolge: 'Göktürk' } },
+  { t: 'Arsa & kat karşılığı', h: 'Toprağınızı projeye dönüştürün', img: 'assets/bolge/kemerburgaz-1.jpg',
+    p: 'Arsa sahipleriyle müteahhitleri buluşturuyor, kat karşılığı ve kentsel dönüşüm görüşmelerini baştan sona yönetiyoruz. İmar durumu, emsal ve değer analizi bizden.',
+    r: ['Başakşehir', 'Sultangazi'], li: ['İmar ve emsal analizi', 'Müteahhit eşleştirme', 'Kat karşılığı müzakeresi'], go: { t: 'Danışmanlık iste', tab: 'danis' } }
+];
+const oppsTrack = $('#oppsTrack'), opps = $('#firsatlar'), oppsBar = $('#oppsBar');
+oppsTrack.innerHTML = OPPS.map((o, i) => `<article class="opp" style="--i:${i}">
+  <div class="opp-img"><img src="${o.img}" alt="" loading="lazy"></div>
+  <div class="opp-txt">
+    <span class="opp-no">${String(i + 1).padStart(2, '0')} / ${String(OPPS.length).padStart(2, '0')}</span>
+    <p class="opp-t">${esc(o.t)}</p>
+    <h3>${esc(o.h)}</h3>
+    <p>${esc(o.p)}</p>
+    <ul>${o.li.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <div class="opp-m2">${o.r.map(ad => `<span><small>${esc(ad)} · ort. m²*</small><b>${m2(ad)} ₺</b></span>`).join('')}</div>
+    <button type="button" class="btn red" data-o="${i}">${esc(o.go.t)} →</button>
+  </div></article>`).join('');
+oppsTrack.addEventListener('click', e => {
+  const b = e.target.closest('button[data-o]'); if (!b) return;
+  const g = OPPS[+b.dataset.o].go;
+  if (g.tab) { showTab(g.tab); dive('#talep', g.t); return; }
+  state.q = null;
+  if (g.tip) { state.tip = g.tip; state.bolge = ''; $$('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.f === g.tip)); regionChips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.r === '')); openAll(); renderCards(); }
+  if (g.bolge) setRegion(g.bolge);
+  dive('#tumu', g.t);
+});
+const wide = matchMedia('(min-width: 861px)');
+function oppsSize() {
+  opps.style.height = wide.matches && !reduce ? (oppsTrack.scrollWidth - innerWidth + innerHeight * 1.15) + 'px' : '';
+  oppsScroll();
+}
+function oppsScroll() {
+  const r = opps.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  if (!wide.matches || reduce) { oppsTrack.style.transform = ''; return; }
+  const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+  oppsTrack.style.transform = `translate3d(${-p * (oppsTrack.scrollWidth - innerWidth)}px,0,0)`;
+  oppsBar.style.transform = `scaleX(${p})`;
+  oppsTrack.querySelectorAll('.opp').forEach((o, i) => {
+    const b = o.getBoundingClientRect(), k = (b.left + b.width / 2) / innerWidth - .5; // -: solda, +: sağda
+    o.style.setProperty('--k', k.toFixed(3));
+    o.classList.toggle('on', Math.abs(k) < .45);
+  });
+}
+addEventListener('resize', oppsSize);
+addEventListener('load', oppsSize);
+oppsSize();
+const oppObs = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('on')), { threshold: .25 });
+if (!wide.matches) oppsTrack.querySelectorAll('.opp').forEach(o => oppObs.observe(o));
+
+addEventListener('scroll', () => requestAnimationFrame(() => { manScroll(); portraitScroll(); oppsScroll(); }), { passive: true });
+manScroll();
 
 /* ================================================================
    7) DEĞER ANALİZİ
@@ -521,6 +631,5 @@ const progBar = $('#progress');
 addEventListener('scroll', () => { const h = document.documentElement; progBar.style.transform = `scaleX(${h.scrollTop / Math.max(1, h.scrollHeight - innerHeight)})`; }, { passive: true });
 $('#yr').textContent = new Date().getFullYear();
 
-renderCards(false);
 fromHash();
 }
