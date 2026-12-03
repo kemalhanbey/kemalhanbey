@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MUKEY Invest | Yakup Karatopcu Gayrimenkul Danışmanlığı</title>
+<meta name="description" content="MUKEY Invest – Yakup Karatopcu. Göktürk, Kemerburgaz, Başakşehir, Kağıthane, Eyüpsultan, Sultangazi ve Fatih'te satılık ve kiralık konut, villa, ofis ve arsa danışmanlığı.">
+<meta name="theme-color" content="#0d1f3a">
+<meta property="og:title" content="MUKEY Invest | Yakup Karatopcu">
+<meta property="og:description" content="Doğru mülk, doğru zaman, doğru platform. İstanbul'da gayrimenkul danışmanlığı.">
+<meta property="og:image" content="assets/foto/23.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230d1f3a'/%3E%3Cpath d='M7 30V15l8 6 5-11 5 11 8-6v15z' fill='white'/%3E%3Crect x='7' y='31' width='26' height='3' fill='%23d7262e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="MUKEY Invest ana sayfa">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 32V14l10 8 6-14 6 14 10-8v18z" fill="currentColor"/><rect x="4" y="33" width="32" height="3" fill="#d7262e"/></svg>
+    <span class="brand-t"><b>MUKEY</b> INVEST<small>Yakup Karatopcu</small></span>
+  </a>
+  <nav class="links" id="links" aria-label="Ana menü">
+    <a href="#portfoy">Portföy</a>
+    <a href="#bolgeler">Bölgeler</a>
+    <a href="#deger">Değer analizi</a>
+    <a href="#hakkimda">Hakkımda</a>
+    <a href="#talep" class="cta">Randevu al</a>
+  </nav>
+  <button class="burger" id="burger" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span></button>
+</header>
+
+<!-- 1. DRONE UÇUŞU -->
+<section class="hero" id="top">
+  <div class="hero-stick">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <video id="heroVideo" muted playsinline loop preload="none" aria-hidden="true"></video>
+    <div class="hud" aria-hidden="true">
+      <span>İRTİFA <b id="alt">180</b> m</span>
+      <span>HIZ <b id="spd">42</b> km/s</span>
+      <span class="rec">● REC</span>
+    </div>
+    <div class="cross" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <p class="kicker">MUKEY Invest · Gayrimenkul Danışmanlığı</p>
+      <div class="phases">
+        <h1 class="phase on">İstanbul'a<br>yukarıdan bakın.</h1>
+        <p class="phase" aria-hidden="true">Doğru mülk,<br>doğru zaman.</p>
+        <p class="phase" aria-hidden="true">Doğru insanlarla<br>doğru fırsatlar.</p>
+      </div>
+      <form class="ask" id="ask" role="search">
+        <label for="askIn" class="sr">Akıllı arama</label>
+        <span class="spark" aria-hidden="true">✦</span>
+        <input id="askIn" autocomplete="off" placeholder="Göktürk'te havuzlu villa…">
+        <button class="btn red" type="submit">Bul</button>
+      </form>
+      <div class="chips" id="askChips">
+        <button type="button">Başakşehir'de 3+1, 15 milyon altı</button>
+        <button type="button">Kiralık ofis Kağıthane</button>
+        <button type="button">Yatırımlık arsa</button>
+      </div>
+    </div>
+    <div class="scroll-hint" aria-hidden="true"><span></span>Kaydırın, drone alçalsın</div>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="wrap stat-row">
+    <div><b data-count="10">0</b><span>Aktif portföy</span></div>
+    <div><b data-count="7">0</b><span>Uzmanlık bölgesi</span></div>
+    <div><b data-count="3">0</b><span>Dil: TR · EN · AR</span></div>
+    <div><b data-count="14" data-plus>0</b><span>Yıl yönetim ve girişim deneyimi</span></div>
+  </div>
+</section>
+
+<!-- 2. PORTFÖY -->
+<section class="band" id="portfoy">
+  <div class="wrap">
+    <div class="head reveal">
+      <div>
+        <h2>Portföy</h2>
+        <p class="sub" id="resultLine">Seçili ilanlar</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="İlan türü">
+        <button role="tab" aria-selected="true" data-f="all">Tümü</button>
+        <button role="tab" aria-selected="false" data-f="Satılık">Satılık</button>
+        <button role="tab" aria-selected="false" data-f="Kiralık">Kiralık</button>
+      </div>
+    </div>
+    <div class="regionchips reveal" id="regionChips"></div>
+    <div class="grid" id="grid"></div>
+    <p class="note" id="sampleNote" hidden>İlanlar tanıtım amaçlı örnektir.</p>
+  </div>
+</section>
+
+<!-- 3. BÖLGELER -->
+<section class="band dark" id="bolgeler">
+  <div class="wrap">
+    <div class="head reveal">
+      <div>
+        <h2>Bölgeleri yukarıdan tanıyın</h2>
+        <p class="sub">Her karede canlı drone görünümü. Bir bölgeye dokunun, o bölgedeki ilanları görün.</p>
+      </div>
+      <div class="arrows">
+        <button class="arr" data-d="-1" aria-label="Önceki bölge">‹</button>
+        <button class="arr" data-d="1" aria-label="Sonraki bölge">›</button>
+      </div>
+    </div>
+  </div>
+  <div class="rail" id="rail" tabindex="0" aria-label="Bölgeler"></div>
+</section>
+
+<!-- 4. DEĞER ANALİZİ -->
+<section class="band value" id="deger">
+  <div class="wrap value-grid">
+    <div class="reveal">
+      <h2>Mülkünüz bugün ne eder?</h2>
+      <p class="sub">Bölge, tür ve metrekareyi seçin; piyasa verisine dayalı ön tahmin anında çıksın. Kesin değer için ücretsiz ekspertiz randevusu alın.</p>
+      <form class="calc" id="calc">
+        <label>Bölge<select id="cBolge"></select></label>
+        <label>Mülk türü<select id="cTur"><option value="1">Daire</option><option value="1.12">Rezidans</option><option value="1.35">Villa</option><option value="0.95">Ofis</option></select></label>
+        <label>Brüt m² <output id="cM2o">120</output><input type="range" id="cM2" min="40" max="600" step="5" value="120"></label>
+        <label>Bina yaşı <output id="cYasO">5</output><input type="range" id="cYas" min="0" max="40" value="5"></label>
+      </form>
+    </div>
+    <div class="meter reveal" aria-live="polite">
+      <span class="meter-l">Tahmini değer aralığı</span>
+      <b class="meter-v" id="cOut">–</b>
+      <div class="bar"><i id="cBar"></i></div>
+      <dl class="meter-d">
+        <div><dt>m² birim değer</dt><dd id="cUnit">–</dd></div>
+        <div><dt>Tahmini aylık kira</dt><dd id="cRent">–</dd></div>
+        <div><dt>Brüt kira getirisi</dt><dd id="cYield">–</dd></div>
+      </dl>
+      <a class="btn red" href="#talep" data-tab="sat">Ücretsiz ekspertiz iste</a>
+      <small>Ön tahmindir, bağlayıcı değildir. Gerçek değer; kat, cephe, manzara ve tapu durumuna göre değişir.</small>
+    </div>
+  </div>
+</section>
+
+<!-- 5. HİZMETLER -->
+<section class="band soft" id="hizmetler">
+  <div class="wrap">
+    <h2 class="reveal">Uçtan uca danışmanlık</h2>
+    <ol class="flow" id="flow"></ol>
+    <div class="svc" id="svc"></div>
+  </div>
+</section>
+
+<!-- 6. HAKKIMDA -->
+<section class="band about" id="hakkimda">
+  <div class="wrap about-grid">
+    <figure class="portrait reveal">
+      <div class="ph"><img src="assets/yakup-karatopcu.jpg" alt="Yakup Karatopcu" width="900" height="1200" loading="lazy"></div>
+      <figcaption><b>Yakup Karatopcu</b><span>Gayrimenkul Danışmanı · MUKEY Invest</span></figcaption>
+    </figure>
+    <div class="reveal">
+      <p class="eyebrow">Hakkımda</p>
+      <h2>Güven, doğru analiz ve sürdürülebilir ilişki.</h2>
+      <p>İstanbul Üniversitesi İşletme Bölümü'nden 2011'de mezun oldum; İstanbul Ticaret Üniversitesi Girişimcilik ve Yenilik Yönetimi yüksek lisansında tez aşamasındayım. On dört yıl boyunca özel sektörde yöneticilik yaptım, farklı sektörlerde girişimci ve iş ortağı oldum.</p>
+      <p>Bu deneyimi 2025'te gayrimenkule taşıdım. MUKEY Invest markasıyla konut, ticari gayrimenkul, arsa, proje geliştirme ve kat karşılığı alanlarında danışmanlık veriyorum; Ağustos 2026'dan bu yana KW Platin &amp; Karma bünyesindeyim.</p>
+      <ol class="timeline">
+        <li><b>2011</b>İstanbul Üniversitesi İşletme</li>
+        <li><b>2011–2025</b>Özel sektörde yöneticilik ve girişimcilik</li>
+        <li><b>2025</b>MUKEY Invest kuruldu</li>
+        <li><b>2026</b>KW Platin &amp; Karma</li>
+      </ol>
+      <blockquote>"Doğru insanlarla doğru fırsatlara değer katıyoruz."</blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- 7. TALEP MERKEZİ -->
+<section class="band dark" id="talep">
+  <div class="wrap">
+    <div class="head reveal">
+      <div>
+        <h2>Nasıl yardımcı olalım?</h2>
+        <p class="sub">Talebinizi bırakın; aynı gün içinde dönüş yapılır.</p>
+      </div>
+    </div>
+    <div class="desk reveal">
+      <div class="dtabs" role="tablist" aria-label="Talep türü">
+        <button role="tab" aria-selected="true" data-t="randevu"><b>Randevu al</b><span>Ev gezisi veya ofiste görüşme</span></button>
+        <button role="tab" aria-selected="false" data-t="sat"><b>Mülkümü satın / kiralayın</b><span>Portföyünüze eklemek istiyorum</span></button>
+        <button role="tab" aria-selected="false" data-t="danis"><b>Danışmanlık talebi</b><span>Yatırım, arsa, kat karşılığı</span></button>
+      </div>
+
+      <form class="pane" id="f-randevu" data-t="randevu">
+        <fieldset><legend>Gün seçin</legend><div class="days" id="days"></div></fieldset>
+        <fieldset><legend>Saat seçin</legend><div class="slots" id="slots"></div></fieldset>
+        <div class="row2">
+          <label>Görüşme şekli<select name="sekil"><option>Mülkte gezi</option><option>Ofiste görüşme (Beşiktaş)</option><option>Görüntülü görüşme</option></select></label>
+          <label>İlgilendiğiniz ilan<select name="ilan" id="ilanSel"><option value="">Genel görüşme</option></select></label>
+        </div>
+        <div class="row2">
+          <label>Ad soyad<input name="ad" required autocomplete="name"></label>
+          <label>Telefon<input name="tel" type="tel" required autocomplete="tel" inputmode="tel" placeholder="05xx xxx xx xx"></label>
+        </div>
+        <button class="btn red big" type="submit">Randevuyu talep et</button>
+      </form>
+
+      <form class="pane" id="f-sat" data-t="sat" hidden>
+        <div class="seg" role="radiogroup" aria-label="İşlem"><label><input type="radio" name="islem" value="Satmak" checked><span>Satmak istiyorum</span></label><label><input type="radio" name="islem" value="Kiraya vermek"><span>Kiraya vermek istiyorum</span></label></div>
+        <div class="row3">
+          <label>Mülk türü<select name="tur"><option>Daire</option><option>Villa</option><option>Rezidans</option><option>Ofis / işyeri</option><option>Arsa</option><option>Bina</option></select></label>
+          <label>Bölge<select name="bolge" id="satBolge"></select></label>
+          <label>Brüt m²<input name="m2" type="number" min="1" inputmode="numeric"></label>
+        </div>
+        <div class="row2">
+          <label>Oda sayısı<input name="oda" placeholder="3+1"></label>
+          <label>Beklediğiniz fiyat (₺)<input name="fiyat" inputmode="numeric" placeholder="İsteğe bağlı"></label>
+        </div>
+        <div class="row2">
+          <label>Ad soyad<input name="ad" required autocomplete="name"></label>
+          <label>Telefon<input name="tel" type="tel" required autocomplete="tel" inputmode="tel"></label>
+        </div>
+        <label>Notunuz<textarea name="not" rows="2" placeholder="Kat, manzara, tapu durumu…"></textarea></label>
+        <button class="btn red big" type="submit">Ücretsiz ekspertiz ve pazarlama planı iste</button>
+      </form>
+
+      <form class="pane" id="f-danis" data-t="danis" hidden>
+        <fieldset><legend>Konu</legend><div class="pick" id="topics"></div></fieldset>
+        <label>Bütçe aralığı <output id="budO">10 – 25 milyon ₺</output><input type="range" id="bud" min="0" max="5" value="2"></label>
+        <div class="row2">
+          <label>Ad soyad<input name="ad" required autocomplete="name"></label>
+          <label>Telefon<input name="tel" type="tel" required autocomplete="tel" inputmode="tel"></label>
+        </div>
+        <label>Mesajınız<textarea name="mesaj" rows="2"></textarea></label>
+        <button class="btn red big" type="submit">Danışmanlık talep et</button>
+      </form>
+
+      <div class="done" id="done" hidden>
+        <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+        <h3>Talebiniz hazır</h3>
+        <p id="doneText"></p>
+        <div class="hero-actions"><a class="btn red" id="doneWa" target="_blank" rel="noopener">WhatsApp'tan gönder</a><button class="btn line" id="doneBack" type="button">Yeni talep</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. İLETİŞİM / FOOTER -->
+<footer class="foot" id="iletisim">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="#top"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 32V14l10 8 6-14 6 14 10-8v18z" fill="currentColor"/><rect x="4" y="33" width="32" height="3" fill="#d7262e"/></svg><span class="brand-t"><b>MUKEY</b> INVEST<small>Yakup Karatopcu</small></span></a>
+      <p>Doğru Mülk, Doğru Zaman, Doğru Platform.</p>
+      <p class="kw">KW Platin &amp; Karma · Keller Williams bünyesinde gayrimenkul danışmanı</p>
+    </div>
+    <div>
+      <h3>İletişim</h3>
+      <ul class="ways">
+        <li><span>Mobil</span><a href="tel:+905301704149">+90 530 170 41 49</a></li>
+        <li><span>Ofis</span><a href="tel:+902123249324">+90 212 324 93 24</a></li>
+        <li><span>E-posta</span><a href="mailto:yakup.karatopcu@kww.com.tr">yakup.karatopcu@kww.com.tr</a></li>
+        <li><span>Web</span><a href="https://www.mukeyinvest.com">www.mukeyinvest.com</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Ofis</h3>
+      <address>Akat Mh., Uğur Mumcu Cd.<br>MKM İş Merkezi No: 8 D: 5<br>Beşiktaş / İstanbul</address>
+      <div class="social">
+        <a href="https://www.instagram.com/mukeyinvest" target="_blank" rel="noopener" aria-label="Instagram @mukeyinvest"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg></a>
+        <a href="https://www.facebook.com/mukeyinvest" target="_blank" rel="noopener" aria-label="Facebook /mukeyinvest"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v9h4v-9h3l1-4h-4V8.8c0-.5.3-.8 1-.8z"/></svg></a>
+        <a href="https://wa.me/905301704149" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
+      </div>
+    </div>
+  </div>
+  <div class="wrap foot-bottom"><span>© <span id="yr">2026</span> MUKEY Invest Gayrimenkul</span><span>Fotoğraflar: Unsplash</span></div>
+</footer>
+
+<!-- İLAN DETAY -->
+<dialog class="modal" id="modal" aria-labelledby="mTitle">
+  <button class="x" id="mClose" aria-label="Kapat">×</button>
+  <div class="gal">
+    <div class="strip" id="mStrip" tabindex="0" aria-label="Fotoğraflar"></div>
+    <button class="gnav prev" data-g="-1" aria-label="Önceki fotoğraf">‹</button>
+    <button class="gnav next" data-g="1" aria-label="Sonraki fotoğraf">›</button>
+    <span class="gcount" id="mCount"></span>
+  </div>
+  <div class="thumbs" id="mThumbs"></div>
+  <div class="mbody">
+    <div class="mhead">
+      <div><span class="mtag" id="mTag"></span><h2 id="mTitle"></h2><p class="loc" id="mLoc"></p></div>
+      <b class="mprice" id="mPrice"></b>
+    </div>
+    <dl class="specs" id="mSpecs"></dl>
+    <p id="mDesc"></p>
+    <ul class="feats" id="mFeats"></ul>
+    <div class="hero-actions">
+      <a class="btn red" href="#talep" id="mBook">Bu ilan için randevu al</a>
+      <a class="btn line" id="mWa" target="_blank" rel="noopener">WhatsApp'tan sor</a>
+      <button class="btn line" id="mCopy" type="button">Linki kopyala</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="dive" id="dive" aria-hidden="true"><span id="diveT"></span></div>
+
+<a class="wa-float" href="https://wa.me/905301704149" target="_blank" rel="noopener" aria-label="WhatsApp ile yazın">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+</a>
+
+<script src="js/listings.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
